@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+node_modules/
+dist/
+.vite/
+coverage/
+*.log
+.tmp-*/
+.tmpdir/
+.*.tmpdir/
+.*.tmp/
+test-results/
+playwright-report/
