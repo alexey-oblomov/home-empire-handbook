@@ -25,6 +25,7 @@ PROJECT_ROOT → scripts/build-full-data.mjs → src/data/canon-full.json   → 
 - `domain/full-model.ts` — полный канон: `FULL`, `FULL_PAGES`, `FULL_PAGE_BY_ID`, `FULL_ALL_PAGE_IDS`, `getFullPage`/`mustGetFullPage`, `getFullQuickLinkPages`, `getFullBookmarkedPages`.
 - `domain/navigation.ts` — дерево среза, группы «Тома / Справочники / Процессы», крошки (`buildBreadcrumbs(page, pagesById)` — карта родителей, по умолчанию срез), hash-маршруты `#/p/...` и `#/final/...` (валидация по полному канону), общий `finalHref`.
 - `domain/bookmarks.ts` — чтение, запись и переключение закладок; битый JSON, пустой список и недоступное хранилище не роняют приложение.
+- `domain/assets.ts` — `assetUrl`: переводит абсолютные пути иллюстраций `/art/...` в базовый путь сборки (на GitHub Pages — подпапка репозитория).
 - `domain/text.ts` — минимальная inline-разметка (`**жирный**`, `*курсив*`, `` `код` ``) и форматирование дат/чисел.
 - `domain/variants.ts` — 20 описаний: id, имя, семейство, палитра, подсказки, страница превью.
 
@@ -76,11 +77,20 @@ PROJECT_ROOT → scripts/build-full-data.mjs → src/data/canon-full.json   → 
 
 - `pnpm lint` — type-aware oxlint по `src` и `tests`.
 - `pnpm typecheck` — строгий tsconfig (шесть флагов).
-- `pnpm test` — Vitest + jsdom: 41 тест домена, 31 тест полного канона, 53 теста приложения, 23 теста итоговой сборки, 11 тестов дерева полного канона и 3 теста ночной темы (всего 162).
+- `pnpm test` — Vitest + jsdom: 42 теста домена, 31 тест полного канона, 53 теста приложения, 23 теста итоговой сборки, 11 тестов дерева полного канона и 3 теста ночной темы (всего 163).
 - `pnpm test:types` — проверка типов тестов.
 - `pnpm build` — lint + typecheck + Vite.
+- `pnpm check:ci` — lint, typecheck, тесты и типы тестов без проверки данных: этим пользуется GitHub Actions, которому недоступен локальный вольт.
 - `pnpm check:data` — срез не разошёлся с каноном; `pnpm check:full` — полный канон не разошёлся с каноном (оба выполняются в `pnpm check`).
 - `tools/check-all.mjs` в проекте вольта запускает `pnpm check` и `pnpm build` для трёх приложений, включая это.
+- GitHub Pages: `vite.config.ts` берёт `VITE_BASE_PATH` из `actions/configure-pages`; сборка `pnpm build` в CI кладёт ассеты и `public/art` под базовый путь. Публикация — артефакт `dist` из workflow `deploy-pages.yml`.
+
+## Публикация и CI
+
+- `home-empire-handbook` — публичный репозиторий: GitHub Free разрешает Pages только для публичных репозиториев. Сайт: <https://alexey-oblomov.github.io/home-empire-handbook/>.
+- `.github/workflows/ci.yml` — `pnpm check:ci` и `pnpm build` на push в `main`, pull request и ручной запуск.
+- `.github/workflows/deploy-pages.yml` — `pnpm check:ci`, сборка с `VITE_BASE_PATH` из `actions/configure-pages`, загрузка `dist` с `.nojekyll` и деплой через `actions/deploy-pages`.
+- `scripts/build-data.mjs` и `scripts/build-full-data.mjs` в CI не запускаются: они читают вольт за пределами репозитория. Локально их по-прежнему включает `pnpm check`.
 
 ## Решения по среде
 

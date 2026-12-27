@@ -32,7 +32,8 @@
 cd F:/_Projects/_PET/02_home-empire/Apps/Хэндбук
 pnpm install --frozen-lockfile
 pnpm dev            # http://127.0.0.1:5230
-pnpm check          # сверка среза и полного канона + lint + typecheck + 162 теста + типы тестов
+pnpm check          # сверка среза и полного канона + lint + typecheck + 163 теста + типы тестов
+pnpm check:ci       # только кодовые проверки для GitHub Actions, без доступа к вольту
 pnpm build          # lint + typecheck + vite build
 pnpm check:data     # сверка среза с каноном, вольт не меняется
 pnpm build:data     # пересобрать срез после правки канона
@@ -89,7 +90,7 @@ src/
   data/                сгенерированные canon-sample.json и canon-full.json
   styles/              base.css, варианты 01–10 и 11–20, night.css, final.css
 scripts/build-data.mjs генератор среза; scripts/build-full-data.mjs — полного канона
-tests/                 162 теста: данные среза и полного канона, маршруты, закладки, 20 вариантов, сборка, навигация, тема
+tests/                 163 теста: данные среза и полного канона, маршруты, закладки, 20 вариантов, сборка, навигация, тема
 public/art/            21 иллюстрация: H/T/R/M-кадры и обложки томов V-02…V-16
 docs/plans/            бриф, план и отчёты по итоговой сборке и полному канону
 ```
@@ -110,13 +111,24 @@ docs/plans/            бриф, план и отчёты по итоговой 
 
 | Контур | Где |
 |---|---|
-| Данные среза, маршруты, закладки | `pnpm test` → `tests/domain.test.ts` (41 тест) |
+| Данные среза, маршруты, закладки | `pnpm test` → `tests/domain.test.ts` (42 теста) |
 | Полный канон: состав, id, целостность | `pnpm test` → `tests/full-data.test.ts` (31 тест) |
 | Все 20 вариантов, интеракции, маршруты сборки | `pnpm test` → `tests/app.test.tsx` (53 теста) |
 | Итоговая сборка | `pnpm test` → `tests/final-candidate.test.tsx` (23 теста): зоны, hero-арт полного канона, вкладки, атлас, код-блоки, пустые состояния |
 | Дерево полного канона | `pnpm test` → `tests/full-nav-tree.test.tsx` (11 тестов): группы, счётчики подгрупп, активные ветки, автопрокрутка, ссылки `#/final/` |
 | Ночная тема | `pnpm test` → `tests/theme.test.ts` (3 теста): `night.css` подключён последним, перекрывает все светлые варианты, палитры тёмные |
 | Типы, линтер, типы тестов | `pnpm check` |
+| CI без вольта | `pnpm check:ci` — lint, typecheck, тесты и типы тестов без `check:data`/`check:full` |
 | Сборка | `pnpm build` |
 | Свежесть среза и полного канона | `pnpm check:data` и `pnpm check:full` (входят в `pnpm check`) |
+| CI и деплой | [ci.yml](<.github/workflows/ci.yml>), [deploy-pages.yml](<.github/workflows/deploy-pages.yml>) |
 | Общий контур проекта | `node tools/check-all.mjs` из корня проекта вольта: `Хэндбук` включён в `APP_NAMES` и C90 |
+
+## GitHub Pages и CI
+
+- **Сайт:** <https://alexey-oblomov.github.io/home-empire-handbook/>.
+- **Видимость:** репозиторий `home-empire-handbook` публичный, потому что GitHub Free разрешает Pages только в публичных репозиториях; `home-empire-console` и `home-empire-map` остаются приватными.
+- **CI:** [ci.yml](<.github/workflows/ci.yml>) запускает `pnpm check:ci` и `pnpm build` на push в `main` и на pull request.
+- **Деплой:** [deploy-pages.yml](<.github/workflows/deploy-pages.yml>) запускается на push в `main` и вручную (`workflow_dispatch`): собирает сайт, загружает `dist` как Pages-артефакт и публикует его.
+- **Базовый путь:** GitHub Actions получает `base_path` от `actions/configure-pages` и передаёт его в Vite через `VITE_BASE_PATH`; локально сборка остаётся в корне `/`. Абсолютные пути иллюстраций переводятся в базовый путь через [assets.ts](<src/domain/assets.ts>).
+- **Проверки данных в CI:** `check:data` и `check:full` требуют вольт Obsidian, которого нет в репозитории, поэтому GitHub Actions их не запускает. Полный локальный контур — `pnpm check`.
