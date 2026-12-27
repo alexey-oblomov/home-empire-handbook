@@ -1,6 +1,7 @@
 import { findVariant } from './variants'
 import { PAGES, PAGE_BY_ID, type Page, type PageGroup, type PageKind } from './model'
 import { FULL_PAGE_BY_ID } from './full-model'
+import { UCHENS_FILE_BY_ID } from './uchens-model'
 
 export const KIND_LABELS: Record<PageKind, string> = {
   overview: 'Обзор',
@@ -57,11 +58,23 @@ export type Route =
   | { screen: 'gallery' }
   | { screen: 'prototype'; variantId: string; pageId: string | null }
   | { screen: 'final'; pageId: string | null }
+  | { screen: 'uchens'; fileId: string | null }
 
 export function parseRoute(hash: string): Route {
   const clean = hash.replace(/^#/u, '').replace(/^\/+|\/+$/gu, '')
   if (clean === '') return { screen: 'gallery' }
   const parts = clean.split('/')
+  if (parts[0] === 'uchens') {
+    const rawFileId = parts.slice(1).join('/')
+    if (!rawFileId) return { screen: 'uchens', fileId: null }
+    let fileId: string
+    try {
+      fileId = decodeURIComponent(rawFileId)
+    } catch {
+      return { screen: 'uchens', fileId: null }
+    }
+    return { screen: 'uchens', fileId: UCHENS_FILE_BY_ID.has(fileId) ? fileId : null }
+  }
   if (parts[0] === 'final') {
     const rawPageId = parts[1]
     if (!rawPageId) return { screen: 'final', pageId: null }
@@ -104,9 +117,15 @@ export function finalHref(pageId?: string | null): string {
   return pageId ? `#/final/${pageId}` : '#/final'
 }
 
+/** Адрес файла учений: путь кодируется целиком, включая слэши. */
+export function uchensHref(fileId?: string | null): string {
+  return fileId ? `#/uchens/${encodeURIComponent(fileId)}` : '#/uchens'
+}
+
 export function routeHash(route: Route): string {
   if (route.screen === 'gallery') return '#/'
   if (route.screen === 'final') return finalHref(route.pageId)
+  if (route.screen === 'uchens') return uchensHref(route.fileId)
   return variantHref(route.variantId, route.pageId)
 }
 

@@ -45,3 +45,13 @@ export function formatPeople(people: number | null): string | null {
   if (people === null) return null
   return new Intl.NumberFormat('ru-RU').format(people).replace(/\u00A0/gu, ' ')
 }
+
+/** Размер файла для карточки учений: Б, КБ, МБ без лишних знаков. */
+export function formatBytes(size: number): string {
+  if (!Number.isFinite(size) || size < 0) return '—'
+  if (size < 1024) return `${Math.round(size)} Б`
+  const kb = size / 1024
+  if (kb < 1024) return `${(Math.round(kb * 10) / 10).toLocaleString('ru-RU')} КБ`
+  const mb = kb / 1024
+  return `${(Math.round(mb * 10) / 10).toLocaleString('ru-RU')} МБ`
+}

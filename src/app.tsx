@@ -4,6 +4,7 @@ import {
   buildBreadcrumbs,
   finalHref,
   parseRoute,
+  uchensHref,
   variantHref,
   type Route,
 } from './domain/navigation'
@@ -26,6 +27,7 @@ import { ScaledFrame } from './components/shared'
 import { Icon } from './components/icons'
 import { VariantView } from './variants'
 import { FINAL_DEFAULT_PAGE_ID, FinalCandidate } from './final/FinalCandidate'
+import { UchensScreen } from './uchens/UchensScreen'
 
 function browserStorage(): StorageLike | null {
   if (typeof window === 'undefined') return null
@@ -154,6 +156,16 @@ function Gallery({
           <div className="final-banner__links">
             <a href={finalHref('overview')}>Обзор и атлас</a>
             <a href={finalHref('sec31')}>Чтение 3.1</a>
+          </div>
+        </section>
+
+        <section className="final-banner" aria-label="Учения">
+          <div className="final-banner__copy">
+            <p className="final-banner__eyebrow">Аудит и учения</p>
+            <h2 className="final-banner__title">Материалы кампании учений</h2>
+          </div>
+          <div className="final-banner__links">
+            <a href={uchensHref()}>Открыть учения</a>
           </div>
         </section>
 
@@ -352,6 +364,7 @@ function FinalLab({
         <nav className="labbar__final-nav" aria-label="Разделы сборки">
           <a href={finalHref('overview')}>Обзор и атлас</a>
           <a href={finalHref('sec31')}>Чтение 3.1</a>
+          <a href={uchensHref()}>Учения</a>
         </nav>
       </header>
       <div className="lab__stage" key={page.id}>
@@ -383,6 +396,9 @@ export default function App() {
         onToggleBookmark={toggleBookmarkAndStore}
       />
     )
+  }
+  if (route.screen === 'uchens') {
+    return <UchensScreen fileId={route.fileId} />
   }
   const variant = findVariant(route.variantId)
   if (!variant) {

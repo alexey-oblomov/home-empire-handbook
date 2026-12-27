@@ -303,13 +303,21 @@ function headingDomId(scope: string, pageId: string, blockIndex: number): string
   return `${scope}-${pageId}-heading-${blockIndex}`
 }
 
+/** Минимум полей, нужный для чтения: подходит и странице канона, и файлу учений. */
+export interface DocPage {
+  id: string
+  blocks: ContentBlock[]
+  sourcePath: string
+  excerpt: boolean
+}
+
 export interface OutlineHeading {
   blockIndex: number
   level: 2 | 3 | 4
   text: string
 }
 
-function outlineOfPage(page: Page): OutlineHeading[] {
+function outlineOfPage(page: DocPage): OutlineHeading[] {
   const headings: OutlineHeading[] = []
   page.blocks.forEach((block, blockIndex) => {
     if (block.type === 'heading') headings.push({ blockIndex, level: block.level, text: block.text })
@@ -336,7 +344,7 @@ function scrollToHeading(scope: string, pageId: string, blockIndex: number): voi
 }
 
 export interface LocalTocProps {
-  page: Page
+  page: DocPage
   scope: string
   title?: string
   className?: string
@@ -386,7 +394,7 @@ function BlockView({
 }: {
   block: ContentBlock
   blockIndex: number
-  page: Page
+  page: DocPage
   scope: string
 }): ReactNode {
   if (block.type === 'heading') {
@@ -471,7 +479,7 @@ function BlockView({
   )
 }
 
-export function DocBody({ page, scope }: { page: Page; scope: string }): ReactNode {
+export function DocBody({ page, scope }: { page: DocPage; scope: string }): ReactNode {
   return (
     <div className="doc-body">
       {page.blocks.map((block, blockIndex) => (

@@ -19,6 +19,7 @@ import {
   pageHref,
   parseRoute,
   routeHash,
+  uchensHref,
   variantHref,
 } from '../src/domain/navigation'
 import {
@@ -296,6 +297,45 @@ describe('маршрут итоговой сборки', () => {
     for (const hash of ['#/final', '#/final/sec31', '#/final/overview']) {
       expect(routeHash(parseRoute(hash))).toBe(hash)
     }
+  })
+})
+
+describe('маршрут раздела «Учения»', () => {
+  const nested = '26-12-2026/00_ТОЧКА_ВХОДА.md'
+  const encoded = encodeURIComponent(nested)
+
+  test('разбор адресов #/uchens', () => {
+    expect(parseRoute('#/uchens')).toEqual({ screen: 'uchens', fileId: null })
+    expect(parseRoute('#/uchens/')).toEqual({ screen: 'uchens', fileId: null })
+    expect(parseRoute('#/uchens/README.md')).toEqual({ screen: 'uchens', fileId: 'README.md' })
+    expect(parseRoute(`#/uchens/${encoded}`)).toEqual({ screen: 'uchens', fileId: nested })
+    expect(parseRoute(`#/uchens/${nested}`)).toEqual({ screen: 'uchens', fileId: nested })
+    expect(parseRoute('#/uchens/нет-файла.md')).toEqual({ screen: 'uchens', fileId: null })
+    expect(parseRoute('#/uchens/%zz')).toEqual({ screen: 'uchens', fileId: null })
+    expect(parseRoute('#/uchens/%')).toEqual({ screen: 'uchens', fileId: null })
+  })
+
+  test('обратная сборка адреса #/uchens', () => {
+    expect(uchensHref()).toBe('#/uchens')
+    expect(uchensHref(null)).toBe('#/uchens')
+    expect(uchensHref('README.md')).toBe('#/uchens/README.md')
+    expect(uchensHref(nested)).toBe(`#/uchens/${encoded}`)
+    expect(routeHash({ screen: 'uchens', fileId: null })).toBe('#/uchens')
+    expect(routeHash({ screen: 'uchens', fileId: nested })).toBe(`#/uchens/${encoded}`)
+  })
+
+  test('круговая проверка новых хешей учений', () => {
+    for (const hash of ['#/uchens', '#/uchens/README.md', `#/uchens/${encoded}`]) {
+      expect(routeHash(parseRoute(hash))).toBe(hash)
+    }
+  })
+
+  test('адреса с путём в процентах не ломают разбор', () => {
+    expect(parseRoute(`#/uchens/${encoded}/extra`)).toEqual({
+      screen: 'uchens',
+      fileId: null,
+    })
+    expect(parseRoute('#/uchens/%2F')).toEqual({ screen: 'uchens', fileId: null })
   })
 })
 

@@ -23,6 +23,13 @@ describe('ночная тема всех прототипов', () => {
     expect(night).toBeGreaterThan(main.indexOf("import './styles/variants-2.css'"))
   })
 
+  test('uchens.css подключён после final.css', () => {
+    const main = read('src/main.tsx')
+    const uchens = main.indexOf("import './styles/uchens.css'")
+    expect(uchens).toBeGreaterThan(-1)
+    expect(uchens).toBeGreaterThan(main.indexOf("import './styles/final.css'"))
+  })
+
   test('night.css перекрывает каждый вариант, который был светлым', () => {
     const css = read('src/styles/night.css')
     expect(css).toContain('color-scheme: dark')

@@ -6,6 +6,7 @@ import './styles/variants-1.css'
 import './styles/variants-2.css'
 import './styles/night.css'
 import './styles/final.css'
+import './styles/uchens.css'
 
 const container = document.getElementById('root')
 if (!container) throw new Error('Нет корневого узла #root')
