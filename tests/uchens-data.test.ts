@@ -119,7 +119,7 @@ describe('учения: данные из docs/УЧЕНИЯ', () => {
   })
 
   test('JSON и .mjs показаны кодом и не теряют содержимое', () => {
-    const baseline = mustGetUchensFile('26-12-2026/01_БАЗОВАЯ_ЛИНИЯ.json')
+    const baseline = mustGetUchensFile('КАМПАНИЯ_2026-12/01_УЧЕНИЯ_I/01_БАЗОВАЯ_ЛИНИЯ.json')
     expect(baseline.kind).toBe('json')
     expect(baseline.language).toBe('json')
     expect(baseline.blocks).toHaveLength(1)
@@ -147,7 +147,7 @@ describe('учения: данные из docs/УЧЕНИЯ', () => {
   })
 
   test('Markdown разобран в блоки, H1 вынесен в заголовок страницы', () => {
-    const entry = mustGetUchensFile('26-12-2026/00_ТОЧКА_ВХОДА.md')
+    const entry = mustGetUchensFile('КАМПАНИЯ_2026-12/00_ТОЧКА_ВХОДА.md')
     expect(entry.kind).toBe('markdown')
     expect(entry.heading).toBe('Точка входа в кампанию — 25.12.2026')
     expect(
@@ -164,9 +164,11 @@ describe('учения: данные из docs/УЧЕНИЯ', () => {
 
   test('README разделов и результатов на месте, пути с пробелами сохранены', () => {
     for (const id of [
-      '26-12-2026/README.md',
-      '29-12-2026/README.md',
-      '26-12-2026/RESULTS_FOR_HUMAN/README.md',
+      'КАМПАНИЯ_2026-12/README.md',
+      'КАМПАНИЯ_2026-12/01_УЧЕНИЯ_I/README.md',
+      'КАМПАНИЯ_2026-12/04_УЧЕНИЯ_II/README.md',
+      'КАМПАНИЯ_2026-12/05_СРАВНЕНИЕ_И_ИТОГИ/README.md',
+      'КАМПАНИЯ_2026-12/RESULTS_FOR_HUMAN/README.md',
       '_ПЛАНЫ И ОПИСАНИЕ/КАМПАНИЯ_2026-12.md',
       '_ПЛАНЫ И ОПИСАНИЕ/04_КАРТОЧКИ_УЧЕНИЙ/У-00_Остров_72_часа.md',
     ]) {
@@ -189,12 +191,12 @@ describe('учения: дерево файлов', () => {
     expect(UCHENS_TREE.count).toBe(320)
   })
 
-  test('верхний уровень: README, две даты и планы; README первым', () => {
+  test('верхний уровень: README, единая кампания и планы; README первым', () => {
     expect(
       UCHENS_TREE.children.map((child) =>
         child.type === 'folder' ? `d:${child.name}` : `f:${child.file.name}`,
       ),
-    ).toEqual(['f:README.md', 'd:26-12-2026', 'd:29-12-2026', 'd:_ПЛАНЫ И ОПИСАНИЕ'])
+    ).toEqual(['f:README.md', 'd:КАМПАНИЯ_2026-12', 'd:_ПЛАНЫ И ОПИСАНИЕ'])
     const topFolders = UCHENS_TREE.children.filter(
       (child): child is UchensTreeFolder => child.type === 'folder',
     )
@@ -206,20 +208,35 @@ describe('учения: дерево файлов', () => {
     }
   })
 
-  test('вложенные папки и их счётчики совпадают с файлами', () => {
-    const top = UCHENS_TREE.children.find(
-      (child): child is UchensTreeFolder => child.type === 'folder' && child.name === '29-12-2026',
+  test('вложенные этапы кампании и их счётчики совпадают с файлами', () => {
+    const campaign = UCHENS_TREE.children.find(
+      (child): child is UchensTreeFolder =>
+        child.type === 'folder' && child.name === 'КАМПАНИЯ_2026-12',
     )
-    if (!top) throw new Error('Нет папки 29-12-2026')
-    expect(top.count).toBe(UCHENS_FILES.filter((file) => file.id.startsWith('29-12-2026/')).length)
-    const comparison = top.children.find(
-      (child): child is UchensTreeFolder => child.type === 'folder' && child.name === '08_СРАВНЕНИЕ',
+    if (!campaign) throw new Error('Нет папки КАМПАНИЯ_2026-12')
+    expect(campaign.count).toBe(
+      UCHENS_FILES.filter((file) => file.id.startsWith('КАМПАНИЯ_2026-12/')).length,
     )
-    if (!comparison) throw new Error('Нет папки 08_СРАВНЕНИЕ')
-    expect(comparison.path).toBe('29-12-2026/08_СРАВНЕНИЕ')
-    expect(comparison.count).toBe(
-      UCHENS_FILES.filter((file) => file.id.startsWith('29-12-2026/08_СРАВНЕНИЕ/')).length,
+    for (const name of ['00_КАЛИБРОВКА', '01_УЧЕНИЯ_I', '02_АУДИТ', '04_УЧЕНИЯ_II', '05_СРАВНЕНИЕ_И_ИТОГИ']) {
+      const folder = campaign.children.find(
+        (child): child is UchensTreeFolder => child.type === 'folder' && child.name === name,
+      )
+      if (!folder) throw new Error(`Нет папки ${name}`)
+      expect(folder.path).toBe(`КАМПАНИЯ_2026-12/${name}`)
+      expect(folder.count).toBe(
+        UCHENS_FILES.filter((file) => file.id.startsWith(`КАМПАНИЯ_2026-12/${name}/`)).length,
+      )
+    }
+    const comparison = campaign.children.find(
+      (child): child is UchensTreeFolder =>
+        child.type === 'folder' && child.name === '05_СРАВНЕНИЕ_И_ИТОГИ',
     )
+    if (!comparison) throw new Error('Нет папки 05_СРАВНЕНИЕ_И_ИТОГИ')
+    expect(
+      comparison.children.some(
+        (child) => child.type === 'file' && child.file.id.endsWith('01_СРАВНЕНИЕ_I_II.md'),
+      ),
+    ).toBe(true)
   })
 
   test('пустой список и синтетические вложенные файлы', () => {
@@ -257,11 +274,19 @@ describe('учения: поиск по названию', () => {
   test('ищет по имени, подписи, заголовку и пути без учёта регистра', () => {
     const findings = searchUchensFiles(UCHENS_FILES, 'находк')
     expect(findings.length).toBeGreaterThan(0)
-    expect(findings.some((file) => file.id === '26-12-2026/04_НАХОДКИ.md')).toBe(true)
-    expect(findings.some((file) => file.id === '26-12-2026/03_УЧЕНИЯ_I/У-01/НАХОДКИ.md')).toBe(true)
+    expect(
+      findings.some((file) => file.id === 'КАМПАНИЯ_2026-12/01_УЧЕНИЯ_I/04_НАХОДКИ.md'),
+    ).toBe(true)
+    expect(
+      findings.some(
+        (file) => file.id === 'КАМПАНИЯ_2026-12/01_УЧЕНИЯ_I/У-01/НАХОДКИ.md',
+      ),
+    ).toBe(true)
 
     const entry = searchUchensFiles(UCHENS_FILES, 'ТОЧКА ВХОДА')
-    expect(entry.some((file) => file.id === '26-12-2026/00_ТОЧКА_ВХОДА.md')).toBe(true)
+    expect(
+      entry.some((file) => file.id === 'КАМПАНИЯ_2026-12/00_ТОЧКА_ВХОДА.md'),
+    ).toBe(true)
     expect(entry.length).toBe(searchUchensFiles(UCHENS_FILES, 'точка входа').length)
 
     const byPath = searchUchensFiles(UCHENS_FILES, 'results_for_human')

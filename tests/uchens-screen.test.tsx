@@ -10,7 +10,7 @@ import {
 } from '../src/domain/uchens-model'
 import { uchensHref } from '../src/domain/navigation'
 
-const ENTRY_PATH = '26-12-2026/00_ТОЧКА_ВХОДА.md'
+const ENTRY_PATH = 'КАМПАНИЯ_2026-12/00_ТОЧКА_ВХОДА.md'
 const ENTRY_HEADING = 'Точка входа в кампанию — 25.12.2026'
 
 describe('раздел «Учения»: экран и дерево', () => {
@@ -50,10 +50,10 @@ describe('раздел «Учения»: экран и дерево', () => {
     expect(active?.getAttribute('href')).toBe(uchensHref(ENTRY_PATH))
     expect(active?.textContent).toContain('00 ТОЧКА ВХОДА')
     expect(
-      view.container.querySelector('details[data-folder="26-12-2026"]')?.hasAttribute('open'),
+      view.container.querySelector('details[data-folder="КАМПАНИЯ_2026-12"]')?.hasAttribute('open'),
     ).toBe(true)
     expect(
-      view.container.querySelector('details[data-folder="29-12-2026"]')?.hasAttribute('open'),
+      view.container.querySelector('details[data-folder="_ПЛАНЫ И ОПИСАНИЕ"]')?.hasAttribute('open'),
     ).toBe(false)
     expect(view.container.querySelectorAll('.uc-tree__link')).toHaveLength(UCHENS_FILES.length)
   })
@@ -71,7 +71,9 @@ describe('раздел «Учения»: экран и дерево', () => {
   })
 
   test('JSON и .mjs показываются кодом, а не пустым текстом', () => {
-    const json = render(<UchensScreen fileId="26-12-2026/01_БАЗОВАЯ_ЛИНИЯ.json" />)
+    const json = render(
+      <UchensScreen fileId="КАМПАНИЯ_2026-12/01_УЧЕНИЯ_I/01_БАЗОВАЯ_ЛИНИЯ.json" />,
+    )
     const jsonCode = json.container.querySelector('pre.doc-code')
     expect(jsonCode?.textContent).toContain('"run": "I"')
     expect(jsonCode?.textContent).toContain('"capturedAt"')

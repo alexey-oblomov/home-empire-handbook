@@ -301,7 +301,7 @@ describe('маршрут итоговой сборки', () => {
 })
 
 describe('маршрут раздела «Учения»', () => {
-  const nested = '26-12-2026/00_ТОЧКА_ВХОДА.md'
+  const nested = 'КАМПАНИЯ_2026-12/00_ТОЧКА_ВХОДА.md'
   const encoded = encodeURIComponent(nested)
 
   test('разбор адресов #/uchens', () => {
