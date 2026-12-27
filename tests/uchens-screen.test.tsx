@@ -14,7 +14,7 @@ const ENTRY_PATH = 'КАМПАНИЯ_2026-12/00_ТОЧКА_ВХОДА.md'
 const ENTRY_HEADING = 'Точка входа в кампанию — 25.12.2026'
 
 describe('раздел «Учения»: экран и дерево', () => {
-  test('README по умолчанию: заголовок, источник, зоны и дерево из 320 файлов', () => {
+  test('README по умолчанию: заголовок, источник, зоны и дерево из 321 файла', () => {
     const view = render(<UchensScreen fileId={null} />)
     expect(
       screen.getByRole('heading', { level: 1, name: UCHENS_DEFAULT_FILE.heading }),

@@ -35,18 +35,18 @@ const pathsOf = (folder: UchensTreeFolder): { files: string[]; folders: string[]
 }
 
 describe('учения: данные из docs/УЧЕНИЯ', () => {
-  test('все 320 файлов, уникальные id, счётчики по видам', () => {
-    expect(UCHENS_FILES).toHaveLength(320)
-    expect(UCHENS.uchens.files).toBe(320)
-    expect(UCHENS.uchens.markdown).toBe(273)
+  test('все 321 файл, уникальные id, счётчики по видам', () => {
+    expect(UCHENS_FILES).toHaveLength(321)
+    expect(UCHENS.uchens.files).toBe(321)
+    expect(UCHENS.uchens.markdown).toBe(274)
     expect(UCHENS.uchens.json).toBe(46)
     expect(UCHENS.uchens.mjs).toBe(1)
     expect(UCHENS.uchens.text).toBe(0)
-    expect(byKind('markdown')).toHaveLength(273)
+    expect(byKind('markdown')).toHaveLength(274)
     expect(byKind('json')).toHaveLength(46)
     expect(byKind('mjs')).toHaveLength(1)
-    expect(new Set(UCHENS_FILES.map((file) => file.id)).size).toBe(320)
-    expect(UCHENS_FILE_BY_ID.size).toBe(320)
+    expect(new Set(UCHENS_FILES.map((file) => file.id)).size).toBe(321)
+    expect(UCHENS_FILE_BY_ID.size).toBe(321)
     expect(UCHENS.generatedBy).toBe('scripts/build-uchens-data.mjs')
   })
 
@@ -169,7 +169,11 @@ describe('учения: данные из docs/УЧЕНИЯ', () => {
       'КАМПАНИЯ_2026-12/04_УЧЕНИЯ_II/README.md',
       'КАМПАНИЯ_2026-12/05_СРАВНЕНИЕ_И_ИТОГИ/README.md',
       'КАМПАНИЯ_2026-12/RESULTS_FOR_HUMAN/README.md',
-      '_ПЛАНЫ И ОПИСАНИЕ/КАМПАНИЯ_2026-12.md',
+      'КАМПАНИЯ_2026-12/КАМПАНИЯ_2026-12.md',
+      'КАМПАНИЯ_2026-12/01_УЧЕНИЯ_I/01_ПЛАН_ПЕРВЫХ_УЧЕНИЙ.md',
+      'КАМПАНИЯ_2026-12/02_АУДИТ/07_ПЛАН_АУДИТА.md',
+      'КАМПАНИЯ_2026-12/02_АУДИТ/11_КАНДИДАТЫ_ИЗМЕНЕНИЙ.md',
+      '_ПЛАНЫ И ОПИСАНИЕ/README.md',
       '_ПЛАНЫ И ОПИСАНИЕ/04_КАРТОЧКИ_УЧЕНИЙ/У-00_Остров_72_часа.md',
     ]) {
       const file = mustGetUchensFile(id)
@@ -182,13 +186,13 @@ describe('учения: данные из docs/УЧЕНИЯ', () => {
 describe('учения: дерево файлов', () => {
   test('дерево содержит все файлы ровно один раз', () => {
     const { files, folders } = pathsOf(UCHENS_TREE)
-    expect(files).toHaveLength(320)
-    expect(new Set(files).size).toBe(320)
+    expect(files).toHaveLength(321)
+    expect(new Set(files).size).toBe(321)
     expect(new Set(files)).toEqual(new Set(UCHENS_FILES.map((file) => file.id)))
     expect(new Set(folders).size).toBe(folders.length)
     expect(folders).not.toContain('')
     expect(UCHENS_TREE.path).toBe('')
-    expect(UCHENS_TREE.count).toBe(320)
+    expect(UCHENS_TREE.count).toBe(321)
   })
 
   test('верхний уровень: README, единая кампания и планы; README первым', () => {
