@@ -1,0 +1,105 @@
+{
+  "styleExterior": "Cinematic concept art, grounded near-future realism, film still, 35mm lens, natural photographic lighting, muted palette of deep blue-green sea, pale limestone, dark stained timber and subtle brass, lush subtropical greenery, restrained understated luxury, lived-in and functional rather than theatrical, ultra-detailed, no text, no labels, no logos, no watermarks, no signature, no identifiable faces.",
+  "styleInterior": "Cinematic interior concept art, grounded near-future realism, film still, 35mm lens, natural and practical soft lighting, muted palette of pale limestone, dark stained timber, linen, wool and subtle brass, restrained understated luxury, lived-in and functional rather than theatrical, ultra-detailed, no people, no text, no labels, no logos, no watermarks, no signature.",
+  "items": [
+    {
+      "scene": "V-02",
+      "volume": 2,
+      "title": "Безопасность",
+      "file": "assets/Концепт-арты/V-02_Безопасность_КПП.png",
+      "seed": 9002,
+      "style": "exterior",
+      "scenePrompt": "Discreet security checkpoint at the service entrance of a private subtropical island-state at blue hour, seen from a slightly elevated three-quarter angle. A low pale-limestone gatehouse with dark timber details and a brass lamp, a slim barrier arm, a small camera and a modest radar dish integrated into the landscape, a service road disappearing into lush subtropical greenery, a guarded perimeter partly screened by hedges, calm sea beyond. No people, no uniforms, no military vehicles, no gaudy fortifications, no screens."
+    },
+    {
+      "scene": "V-05",
+      "volume": 5,
+      "title": "Снабжение",
+      "file": "assets/Концепт-арты/V-05_Снабжение_Порт.png",
+      "seed": 9005,
+      "style": "exterior",
+      "scenePrompt": "Working commercial port on the southern shore of a private island-state at dawn, seen from a high three-quarter view: a mid-size cargo ship at a concrete quay, low gantry cranes, fuel tanks, a modest warehouse and cold-storage building, a few service trucks, solar panels on roofs, terraced greenhouses and fields inland, calm turquoise sea with thin mist. No people, no city skyline, no megastructures, no text or markings on containers."
+    },
+    {
+      "scene": "V-06",
+      "volume": 6,
+      "title": "Медицина",
+      "file": "assets/Концепт-арты/V-06_Медицина_Клиника.png",
+      "seed": 9006,
+      "style": "exterior",
+      "scenePrompt": "Quiet private clinic pavilion in a private subtropical island-state, seen from a shaded garden in late afternoon: low pale-limestone and dark-timber buildings, a deep veranda, a gentle courtyard garden, a small softly lit entrance canopy, a subtle brass lamp, warm interior light in a few windows, discreet and not a large hospital. No crowds, no ambulances, no visible medical branding, no screens."
+    },
+    {
+      "scene": "V-07",
+      "volume": 7,
+      "title": "Оборона",
+      "file": "assets/Концепт-арты/V-07_Оборона_Сектор.png",
+      "seed": 9007,
+      "style": "exterior",
+      "scenePrompt": "Western military sector of a private island-state at dusk, seen from a high coastal viewpoint: a deep-water cove with two small patrol boats, low concrete and timber barracks screened by trees, a radar mast and a modest hardened entrance set into a ridge, a guarded service road, no tanks, no gaudy weapons, no people."
+    },
+    {
+      "scene": "V-08",
+      "volume": 8,
+      "title": "Разведка",
+      "file": "assets/Концепт-арты/V-08_Разведка_Штаб.png",
+      "seed": 9008,
+      "style": "interior",
+      "scenePrompt": "Quiet intelligence analysis room at night in a private island-state: a long dark-wood table holding a large hand-drawn island map, index cards, folders, a brass magnifier and a brass desk lamp, dark shelves of binders, a single window showing a dark harbor with a few distant lights, a warm pool of lamplight, no computer screens, no people, understated and laconic."
+    },
+    {
+      "scene": "V-09",
+      "volume": 9,
+      "title": "Политика",
+      "file": "assets/Концепт-арты/V-09_Политика_Кабинет.png",
+      "seed": 9009,
+      "style": "interior",
+      "scenePrompt": "Empty cabinet meeting room in a private island-state at night: a long dark-wood table with a few chairs, an island map and blank papers, glasses and a brass carafe, floor-to-ceiling windows with a view of the dark sea and distant harbor lights, pale-limestone walls, subtle brass lamps, formal but restrained, lived-in, no screens, no flags, no logos, no people."
+    },
+    {
+      "scene": "V-10",
+      "volume": 10,
+      "title": "Финансы",
+      "file": "assets/Концепт-арты/V-10_Финансы_Казначейство.png",
+      "seed": 9010,
+      "style": "interior",
+      "scenePrompt": "Private treasury and accounting office at night in a private island-state: a dark stained-timber desk with leather-bound ledgers, a brass lamp, brass scales, a heavy low safe, shelves of uniform dark binders, a window overlooking the harbor, pale-limestone walls, warm lamplight, quiet, no people, no screens, no readable text."
+    },
+    {
+      "scene": "V-12",
+      "volume": 12,
+      "title": "Люди",
+      "file": "assets/Концепт-арты/V-12_Люди_Обучение.png",
+      "seed": 9012,
+      "style": "interior",
+      "scenePrompt": "Quiet training and onboarding room in a private island-state: a calm seminar room with rows of simple timber chairs, blank writing tablets, a large blank board without writing, floor-to-ceiling windows facing subtropical gardens, pale-limestone and dark-timber walls, a brass lamp, soft morning light, empty and lived-in, no people, no logos, no readable text."
+    },
+    {
+      "scene": "V-13",
+      "volume": 13,
+      "title": "Контуры",
+      "file": "assets/Концепт-арты/V-13_Контуры_Аудит.png",
+      "seed": 9013,
+      "style": "interior",
+      "scenePrompt": "Audit and risk room at night in a private island-state: a long table with hand-drawn island maps, neat stacks of coloured folders, small brass markers, a brass calculator, shelves of dark archive boxes, a warm brass lamp, a window with the night sea, no screens, no people, no readable text."
+    },
+    {
+      "scene": "V-14",
+      "volume": 14,
+      "title": "Волны",
+      "file": "assets/Концепт-арты/V-14_Волны_Этапы.png",
+      "seed": 9014,
+      "style": "exterior",
+      "scenePrompt": "Aerial view at sunrise of a private island-state in a phase of growth: the northern residence completed, a new cluster of low houses under construction with one tower crane and scaffolding, a cargo ship arriving at the southern port, completed village modules, roads, greenhouses, calm sea and soft golden mist, no city skyline, no megastructures, no people, no text."
+    },
+    {
+      "scene": "V-16",
+      "volume": 16,
+      "title": "Развитие",
+      "file": "assets/Концепт-арты/V-16_Развитие_Мастерская.png",
+      "seed": 9016,
+      "style": "interior",
+      "scenePrompt": "Architecture and development studio at night in a private island-state: a large table with a detailed physical scale model of the island, blank blueprints with no writing, material samples, a brass lamp, shelves of books and wood samples, a view of the dark sea through a large window, no people, no screens, calm and precise."
+    }
+  ]
+}
