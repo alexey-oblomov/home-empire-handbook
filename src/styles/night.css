@@ -1,0 +1,1275 @@
+/* ============================================================
+   Ночная тема для всех 20 прототипов.
+   Структуры и характер вариантов сохранены; светлые поверхности
+   переведены в тёмные, текст — в тёплый светлый. Файл идёт после
+   variants-1.css и variants-2.css и перекрывает только палитру.
+   ============================================================ */
+
+.variant {
+  color-scheme: dark;
+}
+
+/* ============================================================
+   01 · Кодекс — ночной кодекс
+   ============================================================ */
+
+.v01 {
+  --bg: #09110f;
+  --panel: #0d1714;
+  --ink: #f0e7d6;
+  --ink-soft: #c4bba8;
+  --muted: #8c8473;
+  --line: rgba(212, 194, 158, 0.15);
+  --line-strong: rgba(212, 194, 158, 0.3);
+  --accent: #c9a66a;
+  --accent-soft: rgba(201, 166, 106, 0.1);
+}
+
+.v01 .v01__side {
+  background-color: #0c1713;
+  background-image:
+    radial-gradient(120% 70% at 0% 0%, rgba(201, 166, 106, 0.14), transparent 56%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+}
+
+.v01 .v01__brand-mark {
+  background: rgba(201, 166, 106, 0.08);
+}
+
+.v01 .v01__main {
+  background:
+    radial-gradient(900px 500px at 70% -10%, rgba(201, 166, 106, 0.07), transparent 70%),
+    var(--bg);
+}
+
+.v01 .v01__star {
+  background: rgba(201, 166, 106, 0.08);
+}
+
+.v01 .doc-body blockquote {
+  background: rgba(201, 166, 106, 0.055);
+}
+
+.v01 .doc-table-wrap {
+  background: rgba(255, 255, 255, 0.018);
+}
+
+/* ============================================================
+   02 · Швейцарский лист — чёрный лист
+   ============================================================ */
+
+.v02 {
+  --bg: #0b0b0b;
+  --panel: #111111;
+  --ink: #f0ede6;
+  --ink-soft: #cbc7bd;
+  --muted: #908b81;
+  --line: rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.3);
+  --accent: #ff5a3f;
+  --accent-soft: rgba(255, 90, 63, 0.1);
+}
+
+.v02 .v02__side {
+  background: #101010;
+  border-right-color: #222;
+}
+
+.v02 .v02__brand-mark {
+  background: var(--accent);
+  color: #0b0b0b;
+}
+
+.v02 .v02__side-note {
+  border-top-color: rgba(255, 255, 255, 0.18);
+}
+
+.v02 .v02__top {
+  background: rgba(11, 11, 11, 0.95);
+  border-bottom-color: #242424;
+}
+
+.v02 .v02__fav summary {
+  border-color: #2c2c2c;
+  color: var(--muted);
+}
+
+.v02 .v02__fav-panel {
+  border-color: #2e2e2e;
+  background: #121212;
+  box-shadow: 0 22px 60px -32px #000;
+}
+
+.v02 .bookmark-btn {
+  border-color: #2c2c2c;
+}
+
+.v02 .v02__scroll {
+  background-image: linear-gradient(90deg, transparent 82px, #191919 82px, #191919 83px, transparent 83px);
+}
+
+.v02 .v02__article::before {
+  background: #1b1b1b;
+}
+
+.v02 .v02__code {
+  color: #0b0b0b;
+}
+
+.v02 .v02__quick {
+  border-bottom-color: #2c2c2c;
+}
+
+.v02 .v02__quick .quick-links__link {
+  border-bottom-color: #242424;
+}
+
+.v02 .doc-body {
+  color: var(--ink-soft);
+}
+
+.v02 .doc-body code {
+  background: #1b1b1b;
+}
+
+.v02 .doc-body blockquote {
+  background: #151515;
+}
+
+.v02 .doc-table-wrap {
+  border-color: #2d2d2d;
+}
+
+.v02 .doc-body th {
+  background: #191919;
+  color: var(--muted);
+}
+
+/* ============================================================
+   03 · Конспект — ночной конспект
+   ============================================================ */
+
+.v03 {
+  --bg: #0d120e;
+  --panel: #121910;
+  --ink: #ebe5d5;
+  --ink-soft: #bdb7a7;
+  --muted: #8e8b7c;
+  --line: rgba(190, 200, 160, 0.14);
+  --line-strong: rgba(190, 200, 160, 0.28);
+  --accent: #b6c590;
+  --accent-soft: rgba(182, 197, 144, 0.1);
+}
+
+.v03 .v03__side {
+  background: #10160f;
+}
+
+.v03 .v03__brand-mark {
+  color: #0b100c;
+}
+
+.v03 .v03__margin-note {
+  background: #171d12;
+}
+
+.v03 .doc-body blockquote {
+  background: #141b10;
+}
+
+.v03 .doc-body li::marker {
+  color: #c1a06e;
+}
+
+.v03 .doc-table-wrap {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+/* ============================================================
+   04 · Полевой устав — ночная олива
+   ============================================================ */
+
+.v04 {
+  --bg: #12160f;
+  --panel: #181d14;
+  --ink: #e9e1ca;
+  --ink-soft: #c6bea7;
+  --muted: #939683;
+  --line: rgba(211, 199, 164, 0.16);
+  --line-strong: rgba(211, 199, 164, 0.33);
+  --accent: #d19a63;
+  --accent-soft: rgba(209, 154, 99, 0.12);
+}
+
+.v04 .v04__top {
+  border-bottom-color: #4d5a3d;
+  background: #1b2114;
+}
+
+.v04 .v04__head {
+  border-bottom-color: rgba(211, 199, 164, 0.35);
+}
+
+.v04 .doc-body strong {
+  color: var(--ink);
+}
+
+.v04 .doc-body blockquote {
+  background: rgba(209, 154, 99, 0.08);
+}
+
+.v04 .doc-body th {
+  background: rgba(209, 154, 99, 0.1);
+  color: #bdb497;
+}
+
+.v04 .doc-body code {
+  background: rgba(209, 154, 99, 0.1);
+}
+
+/* ============================================================
+   05 · Газета империи — ночной выпуск
+   ============================================================ */
+
+.v05 {
+  --bg: #12110f;
+  --panel: #181613;
+  --ink: #efe7d7;
+  --ink-soft: #cbc1ae;
+  --muted: #8f8574;
+  --line: rgba(231, 220, 200, 0.16);
+  --line-strong: rgba(231, 220, 200, 0.35);
+  --accent: #e0563f;
+  --accent-soft: rgba(224, 86, 63, 0.1);
+}
+
+.v05 .v05__side {
+  border-right-color: #2b261f;
+  background-color: #171512;
+  background-image: radial-gradient(130% 70% at 0 0, rgba(255, 255, 255, 0.04), transparent 52%);
+}
+
+.v05 .v05__brand {
+  border-top-color: rgba(239, 231, 215, 0.65);
+  border-bottom-color: rgba(239, 231, 215, 0.65);
+}
+
+.v05 .v05__bookmarks .bookmarks__item {
+  border-color: #3a3329;
+  background: #201c17;
+}
+
+.v05 .v05__masthead {
+  color: var(--muted);
+}
+
+.v05 .v05__head .meta-line {
+  color: var(--muted);
+}
+
+.v05 .doc-body blockquote {
+  background: rgba(224, 86, 63, 0.06);
+}
+
+.v05 .doc-table-wrap {
+  border-color: #3a3329;
+}
+
+/* ============================================================
+   06 · Справочник-разворот — ночной хвойный
+   ============================================================ */
+
+.v06 {
+  --bg: #0c1310;
+  --panel: #101812;
+  --ink: #e9e5d8;
+  --ink-soft: #bdb7a6;
+  --muted: #858c80;
+  --line: rgba(165, 184, 165, 0.14);
+  --line-strong: rgba(165, 184, 165, 0.28);
+  --accent: #8db49a;
+  --accent-soft: rgba(141, 180, 154, 0.1);
+}
+
+.v06 .v06__side {
+  background: #0e1612;
+}
+
+.v06 .v06__brand-mark {
+  border-color: rgba(141, 180, 154, 0.32);
+  background: rgba(141, 180, 154, 0.09);
+}
+
+.v06 .v06__top {
+  background: rgba(12, 19, 16, 0.95);
+}
+
+.v06 .doc-body blockquote {
+  background: rgba(141, 180, 154, 0.06);
+}
+
+.v06 .doc-body th {
+  background: rgba(141, 180, 154, 0.07);
+}
+
+/* ============================================================
+   07 · Полка — ночная библиотека
+   ============================================================ */
+
+.v07 {
+  --bg: #120f0c;
+  --panel: #18130e;
+  --ink: #efe4d0;
+  --ink-soft: #c6b7a0;
+  --muted: #8d7c66;
+  --line: rgba(218, 197, 161, 0.15);
+  --line-strong: rgba(218, 197, 161, 0.3);
+  --accent: #d09a62;
+  --accent-soft: rgba(208, 154, 98, 0.12);
+}
+
+.v07 .v07__side {
+  border-right-color: #2b2117;
+  background-color: #15100c;
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    radial-gradient(120% 80% at 0 0, rgba(208, 154, 98, 0.09), transparent 60%);
+}
+
+.v07 .v07__brand-mark {
+  color: #17110c;
+}
+
+.v07 .v07__spines .bookmarks__item {
+  border-color: #3a2d1f;
+  border-left-color: var(--accent);
+  background: linear-gradient(90deg, #20190f, #19140d);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.v07 .v07__spines .bookmarks__kind {
+  color: var(--muted);
+}
+
+.v07 .v07__top {
+  background: rgba(18, 15, 12, 0.96);
+}
+
+.v07 .doc-body blockquote {
+  background: rgba(208, 154, 98, 0.06);
+}
+
+.v07 .quick-links--cards .quick-links__link {
+  border-color: #3a2d1f;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v07 .v07__shelf {
+  border-color: #3a2d1f;
+  background: #1a150f;
+  box-shadow: 0 16px 32px -24px #000;
+}
+
+.v07 .v07__shelf .bookmarks__item {
+  border-color: #3f3020;
+  border-left-color: var(--accent);
+  background: #221b13;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+}
+
+/* ============================================================
+   08 · Атлас — ночная карта
+   ============================================================ */
+
+.v08 {
+  --bg: #071518;
+  --panel: #0a1c20;
+  --ink: #eee6d3;
+  --ink-soft: #c5beaa;
+  --muted: #8c9286;
+  --line: rgba(190, 178, 148, 0.16);
+  --line-strong: rgba(190, 178, 148, 0.32);
+  --accent: #7cb8bf;
+  --accent-soft: rgba(124, 184, 191, 0.12);
+}
+
+.v08 .v08__side {
+  border-right-color: #20373a;
+  background-color: #0b1b1f;
+  background-image: radial-gradient(circle at 120% 0, rgba(124, 184, 191, 0.12) 0 110px, transparent 112px);
+}
+
+.v08 .v08__bookmarks .bookmarks__item {
+  border-color: #2c4244;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v08 .v08__main {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 18%, transparent 0 69px, rgba(124, 184, 191, 0.1) 70px 71px, transparent 72px 108px, rgba(124, 184, 191, 0.06) 109px 110px, transparent 111px),
+    radial-gradient(circle at 90% 72%, transparent 0 89px, rgba(124, 184, 191, 0.08) 90px 91px, transparent 92px 140px, rgba(124, 184, 191, 0.05) 141px 142px, transparent 143px);
+}
+
+.v08 .v08__top {
+  background: rgba(7, 21, 24, 0.93);
+}
+
+.v08 .v08__atlas {
+  border-color: #2d4547;
+  background: #0e1f23;
+  box-shadow:
+    0 14px 30px -22px #000,
+    inset 0 0 0 4px rgba(124, 184, 191, 0.04);
+}
+
+.v08 .v08__plates {
+  border-color: #2d4547;
+  background: #13292d;
+}
+
+.v08 .v08__plates img {
+  filter: sepia(0.15) saturate(0.75) contrast(0.98) brightness(0.7);
+}
+
+.v08 .v08__plates::after {
+  background:
+    linear-gradient(90deg, transparent 31%, rgba(124, 184, 191, 0.18) 32%, transparent 33%),
+    linear-gradient(0deg, transparent 55%, rgba(124, 184, 191, 0.15) 56%, transparent 57%);
+}
+
+.v08 .v08__plates figcaption {
+  background: rgba(7, 21, 24, 0.88);
+  color: #c4bba8;
+}
+
+.v08 .v08__map {
+  border-color: #35595c;
+  background-image: radial-gradient(rgba(124, 184, 191, 0.25) 0.8px, transparent 1px);
+}
+
+.v08 .v08__region {
+  border-color: #2c4447;
+  background: rgba(13, 32, 35, 0.9);
+}
+
+.v08 .v08__region:hover {
+  border-color: var(--accent);
+  background: #112a2e;
+}
+
+.v08 .v08__region.is-current {
+  border-color: var(--accent);
+  background: rgba(124, 184, 191, 0.12);
+}
+
+.v08 .v08__legend {
+  border-top-color: #2f4749;
+}
+
+.v08 .doc-body blockquote {
+  background: rgba(124, 184, 191, 0.06);
+}
+
+.v08 .doc-table-wrap {
+  border-color: #2d4345;
+  background: rgba(9, 21, 24, 0.45);
+}
+
+/* ============================================================
+   09 · Навигатор — ночной штурман
+   ============================================================ */
+
+.v09 {
+  --bg: #0b1516;
+  --panel: #0f1e1f;
+  --ink: #e9ece4;
+  --ink-soft: #bcc9c5;
+  --muted: #899b96;
+  --line: rgba(137, 177, 172, 0.15);
+  --line-strong: rgba(137, 177, 172, 0.3);
+  --accent: #7fbcb4;
+  --accent-soft: rgba(127, 188, 180, 0.12);
+}
+
+.v09 .v09__side {
+  border-right-color: #1e2f30;
+  background: #0e1b1c;
+}
+
+.v09 .v09__brand-mark {
+  color: #071313;
+}
+
+.v09 .v09__side-routes {
+  background: #162728;
+}
+
+.v09 .v09__side-routes a {
+  color: var(--ink-soft);
+}
+
+.v09 .v09__bookmarks .bookmarks__item {
+  border-color: #243a3b;
+  background: #132426;
+}
+
+.v09 .v09__top {
+  background: rgba(11, 21, 22, 0.95);
+}
+
+.v09 .v09__hub {
+  border-color: #263b3a;
+  background: #10201f;
+  box-shadow: 0 22px 44px -30px #000;
+}
+
+.v09 .v09__route {
+  border-color: #2a4040;
+  background: #152727;
+}
+
+.v09 .v09__route:nth-child(1) {
+  --route-color: #e0a45a;
+}
+
+.v09 .v09__route:nth-child(2) {
+  --route-color: #7fbcb4;
+}
+
+.v09 .v09__route:nth-child(3) {
+  --route-color: #dc8a68;
+}
+
+.v09 .v09__route:nth-child(4) {
+  --route-color: #a8c18a;
+}
+
+.v09 .v09__route:hover {
+  border-color: var(--route-color);
+  background: #192d2d;
+}
+
+.v09 .quick-links--cards .quick-links__link {
+  border-color: #263b3a;
+  background: #10201f;
+}
+
+.v09 .doc-body blockquote {
+  background: rgba(127, 188, 180, 0.06);
+}
+
+/* ============================================================
+   10 · Проводник — ночной проводник
+   ============================================================ */
+
+.v10 {
+  --bg: #0c1117;
+  --panel: #111820;
+  --ink: #e5ebf2;
+  --ink-soft: #b5c0cc;
+  --muted: #7e8b99;
+  --line: rgba(139, 168, 198, 0.14);
+  --line-strong: rgba(139, 168, 198, 0.28);
+  --accent: #6fa8dc;
+  --accent-soft: rgba(111, 168, 220, 0.12);
+}
+
+.v10 .v10__side {
+  border-right-color: #1c2631;
+  background: #0f151c;
+}
+
+.v10 .v10__brand-mark {
+  background: #15212d;
+}
+
+.v10 .v10__bookmarks {
+  border-bottom-color: #1e2833;
+}
+
+.v10 .nav-group__label {
+  border-bottom-color: #1e2833;
+}
+
+.v10 .nav-link:hover {
+  background: #16212c;
+}
+
+.v10 .nav-link.is-active {
+  background: #17293b;
+  color: #a9cff5;
+}
+
+.v10 .v10__main {
+  background: #0c1117;
+}
+
+.v10 .v10__top {
+  border-bottom-color: #1c2631;
+  background: #0e141b;
+}
+
+.v10 .v10__toolbar-btn {
+  border-color: #24313e;
+  background: #16202b;
+  color: #8593a3;
+}
+
+.v10 .v10__quick {
+  border-top-color: #1c2631;
+  background: #111a23;
+}
+
+.v10 .v10__quick .quick-links__link {
+  background: transparent;
+}
+
+.v10 .v10__quick .quick-links__link:hover {
+  border-color: #2c3d50;
+  background: #17222e;
+}
+
+.v10 .v10__explorer {
+  border-color: #273441;
+  background: #0e161e;
+  box-shadow: 0 10px 24px -20px #000;
+}
+
+.v10 .v10__column {
+  border-right-color: #1f2a36;
+}
+
+.v10 .v10__column h2 {
+  border-bottom-color: #1b2530;
+  color: var(--muted);
+}
+
+.v10 .v10__column--groups li {
+  color: var(--ink-soft);
+}
+
+.v10 .v10__column--groups li small {
+  color: var(--muted);
+}
+
+.v10 .v10__column--groups li.is-selected {
+  background: #182a3b;
+  color: #a9cff5;
+}
+
+.v10 .v10__column--volumes button {
+  color: var(--ink-soft);
+}
+
+.v10 .v10__column--volumes button span {
+  color: var(--muted);
+}
+
+.v10 .v10__column--volumes button:hover {
+  background: #141f2a;
+}
+
+.v10 .v10__column--volumes button.is-selected {
+  background: #182a3b;
+  color: #a9cff5;
+}
+
+.v10 .v10__column--details {
+  background: #0f1821;
+}
+
+.v10 .v10__details-heading {
+  color: var(--ink-soft);
+}
+
+.v10 .v10__details-meta dt {
+  color: var(--muted);
+}
+
+.v10 .v10__details-meta dd {
+  color: var(--ink-soft);
+}
+
+.v10 .v10__children a {
+  color: #a9cff5;
+}
+
+.v10 .v10__children span {
+  color: var(--muted);
+}
+
+.v10 .v10__hint {
+  color: var(--muted);
+}
+
+.v10 .doc-body h2 {
+  border-bottom-color: #1e2a36;
+}
+
+.v10 .doc-body blockquote {
+  background: #111b25;
+}
+
+.v10 .doc-table-wrap {
+  border-color: #22303d;
+}
+
+.v10 .doc-body th {
+  background: #121c27;
+}
+
+/* ============================================================
+   12 · Бортовой журнал — ночной лист
+   ============================================================ */
+
+.v12 .v12__sheet {
+  --bg: #15130e;
+  --panel: #1c1811;
+  --ink: #efe5d2;
+  --ink-soft: #c7bca8;
+  --muted: #8d816e;
+  --line: rgba(231, 213, 183, 0.16);
+  --line-strong: rgba(231, 213, 183, 0.3);
+  --accent: #e0a45a;
+  --accent-soft: rgba(224, 164, 90, 0.1);
+  background: linear-gradient(180deg, #191510, #11100c);
+  border: 1px solid #2e2920;
+  box-shadow: 0 34px 80px -32px #000;
+}
+
+.v12 .v12__sheet .quick-links--chips .quick-links__item {
+  background: rgba(224, 164, 90, 0.08);
+}
+
+.v12 .v12__sheet .quick-links__link {
+  border-color: #372e22;
+}
+
+.v12 .v12__sheet .doc-body blockquote {
+  background: rgba(224, 164, 90, 0.05);
+}
+
+.v12 .v12__sheet .doc-table-wrap {
+  border-color: #372e22;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+/* ============================================================
+   14 · Рельс — ночной минимализм
+   ============================================================ */
+
+.v14 {
+  --bg: #0c1110;
+  --panel: #111816;
+  --ink: #e6e9e4;
+  --ink-soft: #b9c2bb;
+  --muted: #7f8c84;
+  --line: rgba(139, 166, 150, 0.14);
+  --line-strong: rgba(139, 166, 150, 0.28);
+  --accent: #7fb690;
+  --accent-soft: rgba(127, 182, 144, 0.1);
+}
+
+.v14 > aside {
+  background: #0f1513;
+  border-right-color: var(--line);
+}
+
+.v14 .v14__rail {
+  border-right-color: var(--line);
+  background: #0c1210;
+}
+
+.v14 .v14__rail-brand {
+  background: var(--accent);
+  color: #07110c;
+}
+
+.v14 .v14__rail-btn {
+  color: var(--ink-soft);
+}
+
+.v14 .v14__rail-btn:hover {
+  background: rgba(127, 182, 144, 0.1);
+  color: var(--ink);
+}
+
+.v14 .v14__flyout {
+  border-right-color: var(--line);
+  background: #0e1412;
+}
+
+.v14 .v14__main {
+  background: #0c1110;
+}
+
+.v14 .v14__top {
+  background: #0e1311;
+}
+
+.v14 .v14__fav-panel {
+  border-color: var(--line);
+  background: #111815;
+  box-shadow: 0 22px 60px -34px #000;
+}
+
+.v14 .v14__quickbar {
+  background: #0d1210;
+}
+
+.v14 .v14__quickbar .quick-links__link:hover {
+  border-color: var(--line);
+  background: #141b18;
+}
+
+.v14 .doc-body blockquote {
+  background: rgba(127, 182, 144, 0.06);
+}
+
+.v14 .doc-body th {
+  background: rgba(127, 182, 144, 0.08);
+}
+
+/* ============================================================
+   15 · Панель задач — ночная панель
+   ============================================================ */
+
+.v15 {
+  --bg: #0d1218;
+  --panel: #111821;
+  --ink: #e6ecf4;
+  --ink-soft: #b6c1d0;
+  --muted: #7f8da0;
+  --line: rgba(140, 164, 195, 0.14);
+  --line-strong: rgba(140, 164, 195, 0.28);
+  --accent: #7ab0e0;
+  --accent-soft: rgba(122, 176, 224, 0.12);
+}
+
+.v15 .v15__side {
+  border-right-color: #1f2b39;
+  background: #10161e;
+}
+
+.v15 .v15__brand-mark {
+  background: #152435;
+}
+
+.v15 .v15__bookmarks {
+  border-bottom-color: #1e2a37;
+}
+
+.v15 .nav-group__label {
+  border-bottom-color: #1e2a37;
+}
+
+.v15 .v15__main {
+  background: #0d1218;
+}
+
+.v15 .v15__tabs {
+  border-bottom-color: #243140;
+  background: #121a24;
+}
+
+.v15 .v15__tab {
+  color: #8fa0b6;
+}
+
+.v15 .v15__tab span {
+  color: var(--muted);
+}
+
+.v15 .v15__tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+}
+
+.v15 .v15__tab.is-active {
+  border-color: #283647;
+  background: #0d1218;
+  color: var(--ink);
+}
+
+.v15 .v15__tab.is-active span {
+  color: var(--accent);
+}
+
+.v15 .v15__top {
+  border-bottom-color: #202d3a;
+  background: #0e141c;
+}
+
+.v15 .v15__quick .quick-links--chips .quick-links__link {
+  border-color: #243140;
+  background: #121b25;
+}
+
+.v15 .doc-body blockquote {
+  background: #111923;
+}
+
+.v15 .doc-table-wrap {
+  border-color: #243140;
+  background: #0f161f;
+}
+
+.v15 .doc-body th {
+  background: #121b26;
+}
+
+/* ============================================================
+   16 · Архив — ночной архив
+   ============================================================ */
+
+.v16 {
+  --bg: #100e0a;
+  --panel: #17130d;
+  --ink: #eee4cf;
+  --ink-soft: #c5b79f;
+  --muted: #8b7b62;
+  --line: rgba(214, 190, 151, 0.15);
+  --line-strong: rgba(214, 190, 151, 0.32);
+  --accent: #d09a62;
+  --accent-soft: rgba(208, 154, 98, 0.12);
+}
+
+.v16 .v16__side {
+  border-right-color: #3b2f20;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    #17130e;
+  background-size: 6px 100%;
+}
+
+.v16 .v16__brand-mark {
+  border-color: #4a3a26;
+  background: #241c13;
+}
+
+.v16 .v16__brand small {
+  color: var(--muted);
+}
+
+.v16 .v16__bookmarks .bookmarks__item {
+  border-color: #443525;
+  background: #221b12;
+}
+
+.v16 .nav-group__label {
+  border-color: #5a472f;
+  border-bottom-color: #1d1710;
+  background: #251e14;
+  color: #d5c3a4;
+}
+
+.v16 .nav-group__list {
+  border-top-color: #5a472f;
+}
+
+.v16 .nav-link.is-active {
+  background: rgba(208, 154, 98, 0.12);
+}
+
+.v16 .nav-link__code {
+  color: var(--muted);
+}
+
+.v16 .v16__main {
+  background:
+    radial-gradient(1000px 600px at 50% -15%, rgba(208, 154, 98, 0.08), transparent 64%),
+    #100e0a;
+}
+
+.v16 .v16__top {
+  border-bottom-color: #3a2e1f;
+  background: #18130e;
+}
+
+.v16 .v16__top .bookmark-btn {
+  border-color: #4a3a26;
+  background: #221b12;
+}
+
+.v16 .v16__case {
+  border-color: #4a3a26;
+  background:
+    linear-gradient(180deg, rgba(255, 246, 224, 0.06), transparent 38%),
+    #211a12;
+  box-shadow: 0 12px 22px -18px #000;
+}
+
+.v16 .v16__file {
+  color: #b5a387;
+}
+
+.v16 .v16__stamp {
+  border-color: #d66b56;
+  color: #d66b56;
+  opacity: 0.9;
+}
+
+.v16 .v16__kicker {
+  color: var(--muted);
+}
+
+.v16 .v16__quick .quick-links__title {
+  color: var(--muted);
+}
+
+.v16 .quick-links--cards .quick-links__link {
+  border-color: #4a3a26;
+  background: #1e1810;
+}
+
+.v16 .quick-links--cards .quick-links__link:hover {
+  border-color: var(--accent);
+  background: #2a2318;
+}
+
+.v16 .v16__paper {
+  border-color: #4a3a26;
+  background:
+    radial-gradient(120% 60% at 0 0, rgba(255, 246, 224, 0.05), transparent 58%),
+    #17130e;
+  box-shadow:
+    0 16px 34px -26px #000,
+    inset 0 0 0 1px rgba(255, 246, 224, 0.04);
+}
+
+.v16 .doc-body strong {
+  color: var(--ink);
+}
+
+.v16 .doc-body h2 {
+  border-bottom-color: #423425;
+}
+
+.v16 .doc-body blockquote {
+  background: rgba(208, 154, 98, 0.07);
+}
+
+.v16 .doc-table-wrap {
+  border-color: #423425;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v16 .doc-body th {
+  background: rgba(208, 154, 98, 0.09);
+  color: #b9a786;
+}
+
+.v16 .doc-body code {
+  background: rgba(208, 154, 98, 0.1);
+}
+
+/* ============================================================
+   17 · Канцелярия — ночная канцелярия
+   ============================================================ */
+
+.v17 {
+  --bg: #0f0d0a;
+  --panel: #14110d;
+  --ink: #efe6d5;
+  --ink-soft: #c7bca8;
+  --muted: #8e816d;
+  --line: rgba(220, 198, 160, 0.14);
+  --line-strong: rgba(220, 198, 160, 0.3);
+  --accent: #d3a35e;
+  --accent-soft: rgba(211, 163, 94, 0.1);
+}
+
+.v17 .v17__side {
+  border-right-color: #2b251c;
+  background: #13110d;
+}
+
+.v17 .v17__brand {
+  border-bottom-color: rgba(239, 230, 213, 0.65);
+}
+
+.v17 .v17__brand-mark,
+.v17 .v17__crest {
+  border-color: #c05a47;
+  color: #d06a56;
+}
+
+.v17 .v17__sheet {
+  border-color: #332a1f;
+  background:
+    radial-gradient(120% 65% at 50% 0, rgba(211, 163, 94, 0.06), transparent 60%),
+    #15120d;
+  box-shadow: 0 30px 60px -40px #000;
+}
+
+.v17 .v17__crumbs {
+  border-bottom-color: #332a1f;
+}
+
+.v17 .v17__quick .quick-links__link {
+  border-bottom-color: #4a3c2a;
+}
+
+.v17 .doc-body blockquote {
+  background: rgba(211, 163, 94, 0.06);
+}
+
+.v17 .doc-table-wrap {
+  border-color: #332a1f;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v17 .doc-body th {
+  background: rgba(211, 163, 94, 0.07);
+  color: #b7a98d;
+}
+
+/* ============================================================
+   18 · Музей — ночной зал
+   ============================================================ */
+
+.v18 .v18__reading {
+  --bg: #14110c;
+  --panel: #1a1610;
+  --ink: #efe5d3;
+  --ink-soft: #c8bca7;
+  --muted: #8e816d;
+  --line: rgba(219, 194, 151, 0.15);
+  --line-strong: rgba(219, 194, 151, 0.3);
+  --accent: #d2a262;
+  --accent-soft: rgba(210, 162, 98, 0.1);
+  border: 1px solid #2c261d;
+  background: linear-gradient(180deg, #19150f, #0f0d09);
+  box-shadow: 0 32px 70px -32px #000;
+}
+
+.v18 .v18__reading .quick-links--cards .quick-links__link {
+  border-color: #332b20;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v18 .v18__reading .doc-body blockquote {
+  background: rgba(210, 162, 98, 0.05);
+}
+
+.v18 .v18__reading .doc-table-wrap {
+  border-color: #332b20;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+/* ============================================================
+   19 · Картотека — ночная картотека
+   ============================================================ */
+
+.v19 {
+  --bg: #0f0f0b;
+  --panel: #15140f;
+  --ink: #eee6d3;
+  --ink-soft: #c4b9a0;
+  --muted: #8a8068;
+  --line: rgba(195, 176, 133, 0.15);
+  --line-strong: rgba(195, 176, 133, 0.3);
+  --accent: #b1bd98;
+  --accent-soft: rgba(177, 189, 152, 0.11);
+}
+
+.v19 .v19__side {
+  border-right-color: #2b271d;
+  background: #15140f;
+}
+
+.v19 .v19__brand-mark {
+  border-color: #3a3426;
+  background: #1c1a13;
+}
+
+.v19 .v19__bookmarks .bookmarks__item {
+  border-color: #3a3426;
+  background: #1b1912;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.v19 .nav-group__label {
+  border-color: #4b4a35;
+  background: #1e2118;
+  color: #cdd4bd;
+}
+
+.v19 .nav-group__list {
+  border-top-color: #4b4a35;
+}
+
+.v19 .nav-link.is-active {
+  background: rgba(177, 189, 152, 0.12);
+}
+
+.v19 .v19__top {
+  border-bottom-color: #2b271d;
+  background: rgba(15, 15, 11, 0.94);
+}
+
+.v19 .v19__quick .quick-links--chips .quick-links__link {
+  border-color: #3a3426;
+  background: #191710;
+}
+
+.v19 .v19__catalog {
+  border-color: #3b3528;
+  background: #17160f;
+  box-shadow: 0 12px 28px -26px #000;
+}
+
+.v19 .v19__filters button {
+  border-color: #3b3528;
+  color: #b8ae93;
+}
+
+.v19 .v19__filters button:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.v19 .v19__filters button.is-active {
+  color: #0f0f0b;
+}
+
+.v19 .v19__card {
+  border-color: #3b3528;
+  background: #1c1a12;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.v19 .v19__card:hover {
+  border-color: var(--accent);
+  background: #231f16;
+}
+
+.v19 .v19__document {
+  border-color: #3b3528;
+  background: #17160f;
+  box-shadow: 0 12px 30px -25px #000;
+}
+
+.v19 .v19__document-tab {
+  border-color: #3b3528;
+  background: #24251a;
+  color: #d0c7ac;
+}
+
+.v19 .doc-body h2 {
+  border-bottom-color: #3b3528;
+}
+
+.v19 .doc-body blockquote {
+  background: rgba(177, 189, 152, 0.06);
+}
+
+.v19 .doc-table-wrap {
+  border-color: #3b3528;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v19 .doc-body th {
+  background: rgba(177, 189, 152, 0.08);
+}
