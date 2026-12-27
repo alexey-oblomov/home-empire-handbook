@@ -11,6 +11,7 @@ import {
 import { Icon } from '../components/icons'
 import { finalHref, kindLabel, type Crumb } from '../domain/navigation'
 import { type Page } from '../domain/model'
+import { assetUrl } from '../domain/assets'
 import { getFullQuickLinkPages } from '../domain/full-model'
 import { formatUpdated } from '../domain/text'
 import { heroArtForFull } from './full-hero-art'
@@ -97,7 +98,7 @@ export function FinalCandidate({
             className={`final__hero${art ? '' : ' final__hero--fallback'}`}
             data-code={page.code}
           >
-            {art ? <img className="final__hero-img" src={art.src} alt="" /> : null}
+            {art ? <img className="final__hero-img" src={assetUrl(art.src)} alt="" /> : null}
             <div className="final__hero-shade" aria-hidden="true" />
             <div className="final__hero-copy">
               <p className="final__eyebrow">{eyebrow}</p>

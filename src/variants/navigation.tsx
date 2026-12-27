@@ -10,6 +10,7 @@ import {
 } from '../components/shared'
 import { Icon, type IconName } from '../components/icons'
 import { NAV_GROUPS, kindLabel, pageHref } from '../domain/navigation'
+import { assetUrl } from '../domain/assets'
 import { PAGES, SAMPLE, mustGetPage } from '../domain/model'
 import { formatPeople, formatUpdated } from '../domain/text'
 import type { VariantProps } from './types'
@@ -279,7 +280,7 @@ export function V08Atlas(props: VariantProps): ReactNode {
                 </header>
                 {art ? (
                   <figure className="v08__plates">
-                    <img src={art.src} alt="" />
+                    <img src={assetUrl(art.src)} alt="" />
                     <figcaption>{art.caption}</figcaption>
                   </figure>
                 ) : null}

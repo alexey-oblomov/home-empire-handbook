@@ -1,7 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// GitHub Pages публикует проект в подпапке репозитория; локально оставляем корень.
+const base = (process.env['VITE_BASE_PATH'] ?? '').trim() || '/'
+
 export default defineConfig({
+  base,
   plugins: [react()],
   server: {
     host: '127.0.0.1',

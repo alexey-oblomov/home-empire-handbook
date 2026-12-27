@@ -10,6 +10,7 @@ import {
 } from '../components/shared'
 import { Icon } from '../components/icons'
 import { kindLabel, pageHref } from '../domain/navigation'
+import { assetUrl } from '../domain/assets'
 import { PAGES, SAMPLE } from '../domain/model'
 import { formatPeople, formatUpdated } from '../domain/text'
 import type { VariantProps } from './types'
@@ -186,7 +187,7 @@ export function V18Museum(props: VariantProps): ReactNode {
             className={`v18__hero${art ? '' : ' v18__hero--fallback'}`}
             data-code={page.code}
           >
-            {art ? <img className="v18__hero-img" src={art.src} alt="" /> : null}
+            {art ? <img className="v18__hero-img" src={assetUrl(art.src)} alt="" /> : null}
             <div className="v18__hero-shade" aria-hidden="true" />
             <div className="v18__hero-copy">
               <p className="v18__eyebrow">

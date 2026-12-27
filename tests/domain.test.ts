@@ -31,6 +31,7 @@ import {
 import { FULL_PAGE_BY_ID, mustGetFullPage } from '../src/domain/full-model'
 import { FAMILIES, VARIANTS, findVariant, familyLabel } from '../src/domain/variants'
 import { formatPeople, formatUpdated, parseInline } from '../src/domain/text'
+import { assetUrl } from '../src/domain/assets'
 
 class MemoryStorage implements StorageLike {
   data = new Map<string, string>()
@@ -501,5 +502,21 @@ describe('метаданные вариантов', () => {
       expect(variant.summary.length, variant.id).toBeGreaterThan(0)
       expect(variant.name.length, variant.id).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('путь к публичным ассетам', () => {
+  test('assetUrl учитывает подпапку GitHub Pages и не ломает корень', () => {
+    expect(assetUrl('/art/h-01-island.png')).toBe('/art/h-01-island.png')
+    expect(assetUrl('/art/h-01-island.png', '/home-empire-handbook/')).toBe(
+      '/home-empire-handbook/art/h-01-island.png',
+    )
+    expect(assetUrl('/art/h-01-island.png', '/home-empire-handbook')).toBe(
+      '/home-empire-handbook/art/h-01-island.png',
+    )
+    expect(assetUrl('art/h-01-island.png', '/home-empire-handbook/')).toBe(
+      'art/h-01-island.png',
+    )
+    expect(assetUrl('/art/h-01-island.png', '')).toBe('/art/h-01-island.png')
   })
 })
