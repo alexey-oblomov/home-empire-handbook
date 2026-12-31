@@ -11,6 +11,8 @@ import { verifyDataManifest } from './manifest.mjs'
 import { findSecrets } from './secrets.mjs'
 
 export const MIN_FONT_SIZE_PX = 10.5
+export const MIN_NODE_MAJOR = 26
+export const MIN_PNPM_MAJOR = 12
 export const AUDITED_CSS_FILES = ['base.css', 'final.css', 'uchens.css']
 export const ENTRY_JS_BUDGET_BYTES = 1024 * 1024
 export const ART_BUDGET_BYTES = 6 * 1024 * 1024
@@ -125,22 +127,108 @@ export function checkWorkflows(appRoot) {
   return issues
 }
 
+/**
+ * Версии pnpm и Node в шаге `pnpm/setup` workflow должны совпадать с
+ * `packageManager` и `.nvmrc`; если их не указали явно, источник — метаданные.
+ * @param {string} appRoot
+ * @param {{ packageManager: string, nodeMajor: number }} expected
+ * @returns {string[]}
+ */
+export function checkWorkflowToolchain(appRoot, expected) {
+  /** @type {string[]} */
+  const issues = []
+  const dir = path.join(appRoot, '.github', 'workflows')
+  if (!fs.existsSync(dir)) return issues
+  const expectedPnpm = expected.packageManager.replace(/^pnpm@/u, '')
+  for (const name of fs.readdirSync(dir)) {
+    if (!/\.ya?ml$/u.test(name)) continue
+    const lines = fs
+      .readFileSync(path.join(dir, name), 'utf8')
+      .split(/\r\n?|\n/u)
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index] ?? ''
+      const match = /^(\s*)-\s+uses:\s*['"]?pnpm\/setup@/u.exec(line)
+      if (!match) continue
+      const baseIndent = String(match[1]).length
+      for (let nextIndex = index + 1; nextIndex < lines.length; nextIndex += 1) {
+        const next = lines[nextIndex] ?? ''
+        if (next.trim() === '') continue
+        const indent = next.length - next.trimStart().length
+        if (indent <= baseIndent) break
+        const version = /^\s*version:\s*['"]?([^'"\s#]+)['"]?/u.exec(next)
+        if (version) {
+          const value = String(version[1])
+          if (value !== expectedPnpm) {
+            issues.push(
+              `.github/workflows/${name}: pnpm/setup version ${value} не совпадает с packageManager ${expected.packageManager}`,
+            )
+          }
+        }
+        const runtime = /^\s*runtime:\s*['"]?node@(\d+)/u.exec(next)
+        if (runtime) {
+          const value = Number(runtime[1])
+          if (value !== expected.nodeMajor) {
+            issues.push(
+              `.github/workflows/${name}: runtime node@${value} не совпадает с .nvmrc ${expected.nodeMajor}`,
+            )
+          }
+        }
+      }
+    }
+  }
+  return issues
+}
+
 /** @param {string} appRoot @returns {string[]} */
 export function checkPackageMetadata(appRoot) {
   /** @type {string[]} */
   const issues = []
   const packageFile = path.join(appRoot, 'package.json')
-  /** @type {{ packageManager?: string, scripts?: Record<string, string> }} */
+  /** @type {{ packageManager?: string, engines?: { node?: string }, scripts?: Record<string, string> }} */
   let pkg
   try {
     pkg = JSON.parse(fs.readFileSync(packageFile, 'utf8'))
   } catch {
     return ['package.json: не прочитан']
   }
-  if (typeof pkg.packageManager !== 'string' || !pkg.packageManager.startsWith('pnpm@')) {
-    issues.push('package.json: нет packageManager pnpm@…')
+  /** @type {number | null} */
+  let nodeMajor = null
+  /** @type {string | null} */
+  let packageManagerVersion = null
+  if (typeof pkg.packageManager !== 'string' || !/^pnpm@\d+\.\d+\.\d+$/u.test(pkg.packageManager)) {
+    issues.push('package.json: packageManager должен быть закреплён как pnpm@X.Y.Z')
+  } else {
+    packageManagerVersion = pkg.packageManager.slice('pnpm@'.length)
+    const major = Number(packageManagerVersion.split('.')[0] ?? '')
+    if (major < MIN_PNPM_MAJOR) {
+      issues.push(`package.json: packageManager ${pkg.packageManager} старше pnpm ${MIN_PNPM_MAJOR}+`)
+    }
   }
-  if (!fs.existsSync(path.join(appRoot, '.nvmrc'))) issues.push('нет .nvmrc')
+  const nvmFile = path.join(appRoot, '.nvmrc')
+  if (!fs.existsSync(nvmFile)) {
+    issues.push('нет .nvmrc')
+  } else {
+    const raw = fs.readFileSync(nvmFile, 'utf8').trim()
+    if (!/^\d+$/u.test(raw)) {
+      issues.push('.nvmrc: нужен номер мажорной версии Node')
+    } else {
+      nodeMajor = Number(raw)
+      if (nodeMajor < MIN_NODE_MAJOR) {
+        issues.push(`.nvmrc: Node ${raw} старше ${MIN_NODE_MAJOR}+`)
+      }
+      const expected = `>=${raw}`
+      const engine = pkg.engines && typeof pkg.engines === 'object' ? pkg.engines.node : undefined
+      if (engine !== expected) {
+        issues.push(`package.json: engines.node должен быть «${expected}» как в .nvmrc`)
+      }
+    }
+  }
+  const workspaceFile = path.join(appRoot, 'pnpm-workspace.yaml')
+  if (!fs.existsSync(workspaceFile)) {
+    issues.push('нет pnpm-workspace.yaml')
+  } else if (!/^verifyDepsBeforeRun:\s*error\s*$/mu.test(fs.readFileSync(workspaceFile, 'utf8'))) {
+    issues.push('pnpm-workspace.yaml: verifyDepsBeforeRun должен быть error')
+  }
   if (!fs.existsSync(path.join(appRoot, '.env.example'))) issues.push('нет .env.example')
   const scripts = pkg.scripts ?? {}
   if (!String(scripts['check:ci'] ?? '').includes('check:hygiene')) {
@@ -148,6 +236,14 @@ export function checkPackageMetadata(appRoot) {
   }
   if (!String(scripts['check'] ?? '').includes('check:hygiene')) {
     issues.push('package.json: check не включает check:hygiene')
+  }
+  if (packageManagerVersion !== null && nodeMajor !== null) {
+    issues.push(
+      ...checkWorkflowToolchain(appRoot, {
+        packageManager: `pnpm@${packageManagerVersion}`,
+        nodeMajor,
+      }),
+    )
   }
   return issues
 }

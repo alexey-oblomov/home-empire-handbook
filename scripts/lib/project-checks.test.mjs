@@ -4,11 +4,15 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {
+  MIN_NODE_MAJOR,
+  MIN_PNPM_MAJOR,
   checkBlindCasts,
   checkCssFontSizes,
   checkDist,
   checkLazyBoundaries,
+  checkPackageMetadata,
   checkPublishedJsonSecrets,
+  checkWorkflowToolchain,
   checkWorkflowUses,
   localAssetPath,
 } from './project-checks.mjs'
@@ -19,6 +23,63 @@ test('workflow: SHA проходит, тег и отсутствие верси�
   assert.ok(checkWorkflowUses('      - uses: actions/checkout@v6\n').some((issue) => issue.includes('SHA')))
   assert.ok(checkWorkflowUses('      - uses: ./local-action\n').length === 0)
   assert.ok(checkWorkflowUses('      - uses: actions/checkout\n').some((issue) => issue.includes('нет версии')))
+})
+
+test('метаданные: packageManager, .nvmrc, engines и verifyDepsBeforeRun согласованы', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'handbook-meta-'))
+  try {
+    const write = ({ packageManager = 'pnpm@12.31.0', engine = '>=26', nvmrc = '26\n', workspace = 'verifyDepsBeforeRun: error\n' } = {}) => {
+      fs.writeFileSync(
+        path.join(root, 'package.json'),
+        JSON.stringify({
+          packageManager,
+          engines: { node: engine },
+          scripts: { check: 'pnpm check:hygiene', 'check:ci': 'pnpm check:hygiene' },
+        }),
+      )
+      fs.writeFileSync(path.join(root, '.nvmrc'), nvmrc)
+      fs.writeFileSync(path.join(root, '.env.example'), 'PROJECT_ROOT=\n')
+      fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), workspace)
+    }
+    write()
+    assert.deepEqual(checkPackageMetadata(root), [])
+
+    write({ packageManager: 'pnpm@11.3.0', engine: '>=22', nvmrc: '24\n', workspace: 'verifyDepsBeforeRun: false\n' })
+    const text = checkPackageMetadata(root).join('\n')
+    assert.match(text, /packageManager.*старше/u)
+    assert.match(text, /\.nvmrc.*старше/u)
+    assert.match(text, /engines\.node/u)
+    assert.match(text, /verifyDepsBeforeRun/u)
+
+    write({ packageManager: '12.31.0' })
+    assert.match(checkPackageMetadata(root).join('\n'), /packageManager/u)
+
+    write({ engine: '>=24' })
+    assert.match(checkPackageMetadata(root).join('\n'), /engines\.node/u)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('workflow: версии pnpm и Node не расходятся с packageManager и .nvmrc', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'handbook-ci-'))
+  try {
+    fs.mkdirSync(path.join(root, '.github', 'workflows'), { recursive: true })
+    /** @param {string} version @param {number} runtime @returns {string} */
+    const workflow = (version, runtime) =>
+      `      - uses: pnpm/setup@${'a'.repeat(40)}\n        with:\n          version: ${version}\n          runtime: node@${runtime}\n          cache: true\n`
+    const file = path.join(root, '.github', 'workflows', 'ci.yml')
+    fs.writeFileSync(file, workflow('12.31.0', MIN_NODE_MAJOR))
+    assert.deepEqual(checkWorkflowToolchain(root, { packageManager: 'pnpm@12.31.0', nodeMajor: MIN_NODE_MAJOR }), [])
+
+    fs.writeFileSync(file, workflow('11.3.0', MIN_NODE_MAJOR - 2))
+    const text = checkWorkflowToolchain(root, { packageManager: 'pnpm@12.31.0', nodeMajor: MIN_NODE_MAJOR }).join('\n')
+    assert.match(text, /version 11\.3\.0/u)
+    assert.match(text, new RegExp(`runtime node@${MIN_NODE_MAJOR - 2}`, 'u'))
+    assert.equal(MIN_PNPM_MAJOR, 12)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('CSS: кегль меньше 10.5 px — ошибка, 10.5 и больше — норма', () => {

@@ -21,7 +21,7 @@
 
 ## Запуск
 
-Нужен Node ≥ 24 (см. `.nvmrc`) и pnpm 11.3.0 (закреплён `packageManager`).
+Нужен Node ≥ 26 (см. `.nvmrc`) и pnpm 12.31.0 (закреплён `packageManager`).
 Для сборки арта из исходников вольта нужен `ffmpeg` с кодировщиком `libwebp`.
 
 ```bash
@@ -29,7 +29,7 @@ cd F:/_Projects/_PET/02_home-empire/Apps/Хэндбук
 # PROJECT_ROOT — путь к проекту вольта; задайте переменной окружения (пример значений — .env.example)
 pnpm install --frozen-lockfile
 pnpm dev            # http://127.0.0.1:5230
-pnpm check          # проверки данных + гигиена + lint + typecheck + 234 теста + 29 тестов скриптов + типы
+pnpm check          # проверки данных + гигиена + lint + typecheck + 234 теста + 31 тест скриптов + типы
 pnpm check:ci       # проверки для GitHub Actions без доступа к вольту (гигиена, код, тесты)
 pnpm build          # lint + typecheck + vite build + проверка бюджета dist
 pnpm check:data     # сверка среза, арта и манифестов, вольт не меняется
@@ -101,7 +101,7 @@ src/
 scripts/build-data.mjs генератор среза и WebP-арта; scripts/build-full-data.mjs — полного канона;
 scripts/build-uchens-data.mjs — копии учений; scripts/lib/* — общие модули генераторов и проверок;
 scripts/check-project.mjs — гигиена без вольта; scripts/check-dist.mjs — бюджет собранного dist
-tests/                 234 теста Vitest + 29 тестов Node: данные среза, полного канона и учений,
+tests/                 234 теста Vitest + 31 тест Node: данные среза, полного канона и учений,
                        маршруты, закладки, главная, приложение, учения, тема, валидация, фокус, границы ошибок
 public/art/            42 WebP-файла: 21 иллюстрация в 1344 и 900 px
 docs/plans/            бриф, план и отчёты по итоговому дизайну и полному канону
@@ -138,7 +138,7 @@ docs/plans/            бриф, план и отчёты по итоговом�
 | Закладки: откат, синхронизация вкладок | `pnpm test` → `tests/bookmarks-ui.test.tsx` (4 теста) |
 | Сборка и CSP | `pnpm test` → `tests/build-config.test.ts` (3 теста) |
 | Ночная тема и кегли | `pnpm test` → `tests/theme.test.ts` (6 тестов): `night.css` последним, тёмные палитры, `uchens.css` после `final.css`, кегль ≥ 10.5 px, шрифты без незагруженных семейств |
-| Скрипты и генераторы | `pnpm test:scripts` (29 тестов Node): парсер Markdown, арт-манифест, allowlist и секреты учений, манифесты, project-root, workflow SHA, CSS, dist |
+| Скрипты и генераторы | `pnpm test:scripts` (31 тест Node): парсер Markdown, арт-манифест, allowlist и секреты учений, манифесты, project-root, workflow SHA и версии pnpm/Node, метаданные пакета, CSS, dist |
 | Типы, линтер, типы тестов | `pnpm check` |
 | CI без вольта | `pnpm check:ci` — гигиена, lint, typecheck, тесты и типы тестов без `check:data`/`check:full`/`check:uchens`; манифесты ловят ручную подмену JSON и арта |
 | Сборка | `pnpm build` — lint, typecheck, `vite build`, затем `check-dist` (стартовый JS < 1 МБ, арт < 6 МБ, CSP) |

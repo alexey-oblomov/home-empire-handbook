@@ -1,5 +1,18 @@
 # История версий
 
+## 0.7.1 — 2026-12-31
+
+Окружение и зависимости.
+
+- Node 26 и pnpm 12.31.0: `engines.node` — `>=26`, `packageManager` — `pnpm@12.31.0`, `.nvmrc` — 26; CI (`ci.yml`, `deploy-pages.yml`) — `pnpm/setup` с pnpm 12.31.0 и `node@26`.
+- `pnpm check:hygiene` теперь сверяет `packageManager`, `.nvmrc`, `engines.node`, `verifyDepsBeforeRun: error` и версии pnpm/Node в workflow с метаданными; тесты скриптов — 31.
+- Обновлены зависимости в допустимых диапазонах: oxlint 1.100.0, @types/react 18.3.33, @types/node 26.6.12, @testing-library/user-event 14.6.15, jsdom 31.3.0, vite 6.4.6; lock-файл выровнен с двумя другими приложениями.
+- Мажорные React 19 и Vite 8 не поднимались — это отдельная миграция.
+
+### Проверено
+
+- `pnpm check` — 234 теста Vitest + 31 тест Node, typecheck, typecheck:scripts, lint и гигиена зелёные; `pnpm build` — зелёный.
+
 ## 0.7.0 — 2026-12-31
 
 - Code-splitting по маршрутам: стартовый JS ≈165 КБ; `canon-full.json` грузится только в `FinalLab`, `uchens.json` — только в `UchensScreen`, срез — в чанке прототипов; добавлены Suspense-загрузка, границы ошибок и обработка `vite:preloadError`.

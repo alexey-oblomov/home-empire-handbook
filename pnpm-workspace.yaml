@@ -1,5 +1,7 @@
 nodeLinker: hoisted
 
+# Не переустанавливать зависимости молча: при расхождении `node_modules`
+# с lock-файлом скрипт падает, а установка — отдельный шаг (CI делает её сама).
 verifyDepsBeforeRun: error
 
 allowBuilds:

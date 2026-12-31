@@ -96,10 +96,10 @@ PROJECT_ROOT/docs/УЧЕНИЯ → scripts/build-uchens-data.mjs → src/data/uc
 
 - `pnpm lint` — type-aware oxlint по `src`, `tests` и `scripts`.
 - `pnpm typecheck` — строгий tsconfig (включая `noFallthroughCasesInSwitch` и `noImplicitReturns`); `pnpm typecheck:scripts` — отдельный `tsconfig.scripts.json` с `checkJs: true`.
-- `pnpm test` — Vitest + jsdom (234 теста: 50 домена, 31 полного канона, 17 данных учений, 54 приложения, 24 итоговой сборки, 7 валидации, 11 дерева, 15 экрана учений, 7 фокуса/доступности, 3 границ ошибок, 2 preload, 4 закладок, 3 build-config, 6 темы) и 29 тестов Node для скриптов и генераторов.
+- `pnpm test` — Vitest + jsdom (234 теста: 50 домена, 31 полного канона, 17 данных учений, 54 приложения, 24 итоговой сборки, 7 валидации, 11 дерева, 15 экрана учений, 7 фокуса/доступности, 3 границ ошибок, 2 preload, 4 закладок, 3 build-config, 6 темы) и 31 тест Node для скриптов и генераторов.
 - `pnpm test:types` — проверка типов тестов.
 - `pnpm build` — lint + typecheck + typecheck scripts + Vite + `check-dist` (стартовый JS < 1 МБ, арт < 6 МБ, CSP).
-- `pnpm check:ci` — `check:hygiene` (манифесты данных/арта, allowlist/секреты, SHA actions, кегль, границы импорта), lint, typecheck, typecheck scripts, тесты и типы тестов: этим пользуется GitHub Actions, которому недоступен локальный вольт.
+- `pnpm check:ci` — `check:hygiene` (манифесты данных/арта, allowlist/секреты, SHA actions и версии pnpm/Node в workflow, packageManager/.nvmrc/engines, verifyDepsBeforeRun, кегль, границы импорта), lint, typecheck, typecheck scripts, тесты и типы тестов: этим пользуется GitHub Actions, которому недоступен локальный вольт.
 - `pnpm check:data` — срез и арт не разошлись с каноном; `pnpm check:full` — полный канон не разошёлся с каноном; `pnpm check:uchens` — копия `docs/УЧЕНИЯ` не разошлась с вольтом и прошла allowlist/секрет-скан (все три выполняются в `pnpm check`).
 - `tools/check-all.mjs` в проекте вольта запускает `pnpm check` и `pnpm build` для трёх приложений, включая это.
 - GitHub Pages: `vite.config.ts` берёт и проверяет `VITE_BASE_PATH` из `actions/configure-pages`; сборка `pnpm build` в CI кладёт ассеты и WebP-арт под базовый путь и добавляет meta-CSP. Публикация — артефакт `dist` из workflow `deploy-pages.yml`.
