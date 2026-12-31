@@ -194,38 +194,46 @@ describe('интерактивные режимы прототипов', () => {
   })
 })
 
-describe('галерея вариантов', () => {
-  test('показывает 20 карточек, фильтры по семействам и счётчики', async () => {
+describe('главная страница — приложение с обзором', () => {
+  test('корневой адрес открывает итоговое приложение на «Обзоре»', async () => {
     render(<App />)
-    expect(document.querySelectorAll('.gallery-card')).toHaveLength(20)
-    expect(document.querySelector('.gallery__hero h1')?.textContent).toContain('Двадцать')
-    const filters = document.querySelector<HTMLElement>('.gallery__filters')
-    if (!filters) throw new Error('Нет фильтров галереи')
-    const user = userEvent.setup()
-    await user.click(within(filters).getByRole('button', { name: /Чтение/ }))
-    expect(document.querySelectorAll('.gallery-card')).toHaveLength(5)
-    expect(document.querySelectorAll('.gallery-card[data-family="read"]')).toHaveLength(5)
-    await user.click(within(filters).getByRole('button', { name: /Навигация/ }))
-    expect(document.querySelectorAll('.gallery-card')).toHaveLength(5)
-    expect(document.querySelectorAll('.gallery-card[data-family="nav"]')).toHaveLength(5)
-    await user.click(within(filters).getByRole('button', { name: /Все/ }))
-    expect(document.querySelectorAll('.gallery-card')).toHaveLength(20)
+    expect(screen.getByRole('heading', { level: 1, name: 'Том 0. Обзор' })).toBeInTheDocument()
+    expect(document.querySelector('.final')).not.toBeNull()
+    expect(document.querySelector('.final__atlas')).not.toBeNull()
+    await waitFor(() => expect(document.title).toBe('Обзор · Хэндбук'))
   })
 
-  test('карточка открывает прототип и меняет адрес', async () => {
-    const user = userEvent.setup()
+  test('на главной нет галереи, карточек и выбора вариантов', () => {
     render(<App />)
-    await user.click(screen.getByRole('link', { name: /Открыть прототип 01/ }))
-    await waitFor(() => expect(window.location.hash).toBe('#/p/01/sec31'))
-    expect(await screen.findByRole('combobox', { name: 'Вариант прототипа' })).toHaveValue('01')
-    expect(screen.getByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' })).toBeInTheDocument()
+    expect(document.querySelector('.gallery')).toBeNull()
+    expect(document.querySelectorAll('.gallery-card')).toHaveLength(0)
+    expect(
+      screen.queryByRole('combobox', { name: 'Вариант прототипа' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Открыть прототип/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Двадцать/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Все варианты' })).not.toBeInTheDocument()
   })
 
-  test('миниатюра прототипа недоступна для фокуса и клика', () => {
+  test('главная ведёт в обзор, чтение и учения, но не в варианты', () => {
     render(<App />)
-    const thumb = document.querySelector<HTMLElement>('.gallery-thumb')
-    expect(thumb?.getAttribute('aria-hidden')).toBe('true')
-    expect(thumb?.hasAttribute('inert')).toBe(true)
+    expect(screen.getByRole('link', { name: 'Обзор и атлас' })).toHaveAttribute(
+      'href',
+      '#/final/overview',
+    )
+    expect(screen.getByRole('link', { name: 'Чтение 3.1' })).toHaveAttribute(
+      'href',
+      '#/final/sec31',
+    )
+    expect(screen.getByRole('link', { name: 'Учения' })).toHaveAttribute('href', '#/uchens')
+  })
+
+  test('неизвестный адрес открывает главную, а не галерею', async () => {
+    window.history.replaceState({}, '', '/#/что-то')
+    render(<App />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Том 0. Обзор' })).toBeInTheDocument()
+    expect(document.querySelector('.gallery')).toBeNull()
+    await waitFor(() => expect(document.title).toBe('Обзор · Хэндбук'))
   })
 })
 
@@ -288,10 +296,10 @@ describe('маршрут и закладки в приложении', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Том 14. Волны найма' })).toBeInTheDocument()
   })
 
-  test('неизвестный вариант в адресе возвращает в галерею', () => {
+  test('неизвестный вариант в адресе открывает главную', () => {
     window.history.replaceState({}, '', '/#/p/99/sec31')
     render(<App />)
-    expect(document.querySelectorAll('.gallery-card')).toHaveLength(20)
+    expect(screen.getByRole('heading', { level: 1, name: 'Том 0. Обзор' })).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Вариант прототипа' })).not.toBeInTheDocument()
   })
 })
@@ -316,34 +324,17 @@ describe('итоговая сборка в приложении', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' })).toBeInTheDocument()
   })
 
-  test('галерея показывает ссылку на сборку, карточек остаётся 20', () => {
-    render(<App />)
-    expect(document.querySelectorAll('.gallery-card')).toHaveLength(20)
-    expect(document.querySelector('.final-banner')).not.toBeNull()
-    expect(screen.getByRole('link', { name: 'Обзор и атлас' })).toHaveAttribute('href', '#/final/overview')
-    expect(screen.getByRole('link', { name: 'Чтение 3.1' })).toHaveAttribute('href', '#/final/sec31')
-  })
-
-  test('панель прототипа содержит ссылку «Сборка» с #/final/…', async () => {
+  test('панель сохранённого прототипа содержит ссылку «Хэндбук» с #/final/…', async () => {
     window.history.replaceState({}, '', '/#/p/01/sec31')
     render(<App />)
-    const link = await screen.findByRole('link', { name: 'Сборка' })
+    const link = await screen.findByRole('link', { name: 'Хэндбук' })
     expect(link.getAttribute('href')).toBe('#/final/sec31')
   })
 
-  test('прямой вход в #/final ставит заголовок сборки', async () => {
+  test('прямой вход в #/final ставит заголовок приложения', async () => {
     window.history.replaceState({}, '', '/#/final')
     render(<App />)
-    await waitFor(() => expect(document.title).toBe('Резиденция · Итоговая сборка · Хэндбук'))
-  })
-
-  test('возврат из сборки в галерею ставит общий заголовок', async () => {
-    window.history.replaceState({}, '', '/#/final')
-    const user = userEvent.setup()
-    render(<App />)
-    await waitFor(() => expect(document.title).toBe('Резиденция · Итоговая сборка · Хэндбук'))
-    await user.click(screen.getByRole('link', { name: 'Все варианты' }))
-    await waitFor(() => expect(document.title).toBe('Хэндбук · прототипы'))
+    await waitFor(() => expect(document.title).toBe('Резиденция · Хэндбук'))
   })
 })
 
@@ -380,6 +371,12 @@ describe('итоговая сборка на полном каноне', () => {
       expect(document.querySelector('.final__side .nav-tree')).not.toBeNull()
     })
   }
+
+  test('в приложении больше нет входа в галерею вариантов', () => {
+    render(<App />)
+    expect(document.querySelector('.final-banner')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Все варианты' })).not.toBeInTheDocument()
+  })
 
   test('крошки подтома полного канона ведут через том-родитель: sec21 → vol02', () => {
     window.history.replaceState({}, '', '/#/final/sec21')

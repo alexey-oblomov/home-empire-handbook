@@ -230,11 +230,14 @@ describe('навигация по канону', () => {
   })
 })
 
-describe('маршруты лаборатории', () => {
-  test('разбор адресов', () => {
-    expect(parseRoute('')).toEqual({ screen: 'gallery' })
-    expect(parseRoute('#')).toEqual({ screen: 'gallery' })
-    expect(parseRoute('#/')).toEqual({ screen: 'gallery' })
+describe('маршруты приложения и сохранённой лаборатории', () => {
+  test('главная открывает итоговое приложение на «Обзоре»', () => {
+    expect(parseRoute('')).toEqual({ screen: 'final', pageId: 'overview' })
+    expect(parseRoute('#')).toEqual({ screen: 'final', pageId: 'overview' })
+    expect(parseRoute('#/')).toEqual({ screen: 'final', pageId: 'overview' })
+  })
+
+  test('прямые адреса сохранённых прототипов продолжают разбираться', () => {
     expect(parseRoute('#/p/07')).toEqual({ screen: 'prototype', variantId: '07', pageId: null })
     expect(parseRoute('#/p/07/sec31')).toEqual({
       screen: 'prototype',
@@ -246,8 +249,6 @@ describe('маршруты лаборатории', () => {
       variantId: '07',
       pageId: 'sec31',
     })
-    expect(parseRoute('#/p/99/sec31')).toEqual({ screen: 'gallery' })
-    expect(parseRoute('#/что-то')).toEqual({ screen: 'gallery' })
     expect(parseRoute('#/p/07/нет-страницы')).toEqual({
       screen: 'prototype',
       variantId: '07',
@@ -255,8 +256,14 @@ describe('маршруты лаборатории', () => {
     })
   })
 
+  test('неизвестный адрес и неизвестный вариант открывают главную', () => {
+    expect(parseRoute('#/p/99/sec31')).toEqual({ screen: 'final', pageId: 'overview' })
+    expect(parseRoute('#/что-то')).toEqual({ screen: 'final', pageId: 'overview' })
+    expect(parseRoute('#/final/нет-страницы')).toEqual({ screen: 'final', pageId: null })
+  })
+
   test('битый процент в адресе не роняет разбор', () => {
-    expect(parseRoute('#/p/%zz')).toEqual({ screen: 'gallery' })
+    expect(parseRoute('#/p/%zz')).toEqual({ screen: 'final', pageId: 'overview' })
     expect(parseRoute('#/p/07/%zz')).toEqual({ screen: 'prototype', variantId: '07', pageId: null })
   })
 
@@ -265,11 +272,11 @@ describe('маршруты лаборатории', () => {
     expect(variantHref('07', null)).toBe('#/p/07')
     expect(variantHref('07', 'sec31')).toBe('#/p/07/sec31')
     expect(pageHref('07', 'sec31')).toBe('#/p/07/sec31')
-    expect(routeHash({ screen: 'gallery' })).toBe('#/')
     expect(routeHash({ screen: 'prototype', variantId: '07', pageId: 'sec31' })).toBe(
       '#/p/07/sec31',
     )
-    for (const hash of ['#/', '#/p/01', '#/p/01/sec31', '#/p/20/overview']) {
+    expect(routeHash(parseRoute('#/'))).toBe('#/final/overview')
+    for (const hash of ['#/p/01', '#/p/01/sec31', '#/p/20/overview']) {
       expect(routeHash(parseRoute(hash))).toBe(hash)
     }
   })

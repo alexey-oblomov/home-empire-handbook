@@ -55,14 +55,16 @@ export function subgroupLabel(subgroup: string | null): string | null {
 }
 
 export type Route =
-  | { screen: 'gallery' }
   | { screen: 'prototype'; variantId: string; pageId: string | null }
   | { screen: 'final'; pageId: string | null }
   | { screen: 'uchens'; fileId: string | null }
 
+/** Главная страница — само приложение на обзорной странице. */
+const HOME_ROUTE: Route = { screen: 'final', pageId: 'overview' }
+
 export function parseRoute(hash: string): Route {
   const clean = hash.replace(/^#/u, '').replace(/^\/+|\/+$/gu, '')
-  if (clean === '') return { screen: 'gallery' }
+  if (clean === '') return HOME_ROUTE
   const parts = clean.split('/')
   if (parts[0] === 'uchens') {
     const rawFileId = parts.slice(1).join('/')
@@ -86,14 +88,14 @@ export function parseRoute(hash: string): Route {
     }
     return { screen: 'final', pageId: FULL_PAGE_BY_ID.has(pageId) ? pageId : null }
   }
-  if (parts[0] !== 'p' || parts.length < 2) return { screen: 'gallery' }
+  if (parts[0] !== 'p' || parts.length < 2) return HOME_ROUTE
   let variantId: string
   try {
     variantId = decodeURIComponent(parts[1] ?? '')
   } catch {
-    return { screen: 'gallery' }
+    return HOME_ROUTE
   }
-  if (!findVariant(variantId)) return { screen: 'gallery' }
+  if (!findVariant(variantId)) return HOME_ROUTE
   const rawPageId = parts[2]
   if (!rawPageId) return { screen: 'prototype', variantId, pageId: null }
   let pageId: string
@@ -123,7 +125,6 @@ export function uchensHref(fileId?: string | null): string {
 }
 
 export function routeHash(route: Route): string {
-  if (route.screen === 'gallery') return '#/'
   if (route.screen === 'final') return finalHref(route.pageId)
   if (route.screen === 'uchens') return uchensHref(route.fileId)
   return variantHref(route.variantId, route.pageId)

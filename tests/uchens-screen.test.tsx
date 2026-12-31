@@ -188,19 +188,23 @@ describe('раздел «Учения» в приложении', () => {
     ).toBeInTheDocument()
   })
 
-  test('галерея и сборка ведут в раздел «Учения»', async () => {
-    const gallery = render(<App />)
-    expect(screen.getByRole('link', { name: 'Открыть учения' })).toHaveAttribute(
-      'href',
-      '#/uchens',
-    )
-    gallery.unmount()
+  test('главная и прямая сборка ведут в раздел «Учения»', async () => {
+    const home = render(<App />)
+    expect(screen.getByRole('link', { name: 'Учения' })).toHaveAttribute('href', '#/uchens')
+    home.unmount()
 
     window.history.replaceState({}, '', '/#/final')
     render(<App />)
     const link = screen.getByRole('link', { name: 'Учения' })
     expect(link).toHaveAttribute('href', '#/uchens')
-    await waitFor(() => expect(document.title).toBe('Резиденция · Итоговая сборка · Хэндбук'))
+    await waitFor(() => expect(document.title).toBe('Резиденция · Хэндбук'))
+  })
+
+  test('из учений можно вернуться на главную, а не в галерею вариантов', () => {
+    window.history.replaceState({}, '', '/#/uchens')
+    render(<App />)
+    expect(screen.queryByRole('link', { name: 'Все варианты' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Главная' })).toHaveAttribute('href', '#/')
   })
 
   test('переход из дерева обновляет активный файл и заголовок', async () => {

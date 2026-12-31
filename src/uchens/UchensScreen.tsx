@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Breadcrumbs, DocBody, LocalToc } from '../components/shared'
 import { Icon } from '../components/icons'
-import { finalHref, uchensHref, type Crumb } from '../domain/navigation'
+import { uchensHref, type Crumb } from '../domain/navigation'
 import { formatBytes } from '../domain/text'
 import {
   UCHENS,
@@ -174,13 +174,13 @@ export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
       <header className="labbar final-labbar">
         <a className="labbar__back" href="#/">
           <Icon name="arrowLeft" size={14} />
-          Все варианты
+          Главная
         </a>
         <span className="labbar__badge">учения</span>
         <span className="labbar__page">{file.label}</span>
         <nav className="labbar__final-nav" aria-label="Разделы хэндбука">
           <a href={uchensHref()}>Учения</a>
-          <a href={finalHref('overview')}>Сборка</a>
+          <a href="#/">Хэндбук</a>
         </nav>
       </header>
       <div className="lab__stage">

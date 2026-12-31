@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ALL_PAGE_IDS,
   buildBreadcrumbs,
@@ -8,7 +8,7 @@ import {
   variantHref,
   type Route,
 } from './domain/navigation'
-import { DEFAULT_BOOKMARKS, getBookmarkedPages, getPage, SAMPLE, mustGetPage } from './domain/model'
+import { DEFAULT_BOOKMARKS, getBookmarkedPages, getPage, mustGetPage } from './domain/model'
 import {
   FULL_ALL_PAGE_IDS,
   FULL_PAGE_BY_ID,
@@ -22,8 +22,7 @@ import {
   toggleBookmark,
   type StorageLike,
 } from './domain/bookmarks'
-import { FAMILIES, VARIANTS, findVariant, type VariantDef, type VariantFamily } from './domain/variants'
-import { ScaledFrame } from './components/shared'
+import { VARIANTS, findVariant, type VariantDef } from './domain/variants'
 import { Icon } from './components/icons'
 import { VariantView } from './variants'
 import { FINAL_DEFAULT_PAGE_ID, FinalCandidate } from './final/FinalCandidate'
@@ -64,194 +63,6 @@ function useBookmarks(): [string[], (pageId: string) => void] {
   return [ids, toggle]
 }
 
-function GalleryThumb({
-  variant,
-  bookmarks,
-  onToggleBookmark,
-}: {
-  variant: VariantDef
-  bookmarks: string[]
-  onToggleBookmark: (pageId: string) => void
-}) {
-  const page = mustGetPage(variant.previewPageId)
-  const ref = useRefInert()
-  return (
-    <div className="gallery-thumb" ref={ref} aria-hidden="true">
-      <ScaledFrame>
-        <VariantView
-          variant={variant}
-          page={page}
-          breadcrumbs={buildBreadcrumbs(page)}
-          bookmarks={bookmarks}
-          bookmarkedPages={getBookmarkedPages(bookmarks)}
-          onToggleBookmark={onToggleBookmark}
-          scope={`thumb-${variant.id}`}
-          interactive={false}
-        />
-      </ScaledFrame>
-    </div>
-  )
-}
-
-function useRefInert() {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    ref.current?.setAttribute('inert', '')
-  }, [])
-  return ref
-}
-
-function Gallery({
-  bookmarks,
-  onToggleBookmark,
-}: {
-  bookmarks: string[]
-  onToggleBookmark: (pageId: string) => void
-}) {
-  const [family, setFamily] = useState<VariantFamily | 'all'>('all')
-  useEffect(() => {
-    document.title = 'Хэндбук · прототипы'
-  }, [])
-  const visible = family === 'all' ? VARIANTS : VARIANTS.filter((variant) => variant.family === family)
-  return (
-    <div className="gallery">
-      <header className="gallery__hero">
-        <div className="gallery__hero-inner">
-          <p className="gallery__eyebrow">Домашняя империя · Хэндбук</p>
-          <h1>
-            Один канон.
-            <br />
-            <em>Двадцать</em> прототипов.
-          </h1>
-          <div className="gallery__hero-row">
-            <p className="gallery__lede">
-              Все варианты читают один и тот же фрагмент канона. Меняются только навигация, ритм и
-              характер. Открывай прототип и смотри, как он ведёт себя на живых документах.
-            </p>
-            <dl className="gallery__stats">
-              <div>
-                <dt>вариантов</dt>
-                <dd>{VARIANTS.length}</dd>
-              </div>
-              <div>
-                <dt>страниц в срезе</dt>
-                <dd>{SAMPLE.sample.pages}</dd>
-              </div>
-              <div>
-                <dt>томов</dt>
-                <dd>{SAMPLE.sample.volumes}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-        <div className="gallery__rule" aria-hidden="true" />
-      </header>
-
-      <div className="gallery__main">
-        <section className="final-banner" aria-label="Итоговая сборка">
-          <div className="final-banner__copy">
-            <p className="final-banner__eyebrow">Итоговая сборка</p>
-            <h2 className="final-banner__title">Один экран из выбранных элементов</h2>
-          </div>
-          <div className="final-banner__links">
-            <a href={finalHref('overview')}>Обзор и атлас</a>
-            <a href={finalHref('sec31')}>Чтение 3.1</a>
-          </div>
-        </section>
-
-        <section className="final-banner" aria-label="Учения">
-          <div className="final-banner__copy">
-            <p className="final-banner__eyebrow">Аудит и учения</p>
-            <h2 className="final-banner__title">Материалы кампании учений</h2>
-          </div>
-          <div className="final-banner__links">
-            <a href={uchensHref()}>Открыть учения</a>
-          </div>
-        </section>
-
-        <div className="gallery__filters" role="group" aria-label="Семейство вариантов">
-          <button
-            type="button"
-            className={family === 'all' ? 'is-active' : ''}
-            aria-pressed={family === 'all'}
-            onClick={() => setFamily('all')}
-          >
-            Все <span>{VARIANTS.length}</span>
-          </button>
-          {FAMILIES.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              className={family === item.id ? 'is-active' : ''}
-              aria-pressed={family === item.id}
-              onClick={() => setFamily(item.id)}
-            >
-              {item.label}{' '}
-              <span>{VARIANTS.filter((variant) => variant.family === item.id).length}</span>
-            </button>
-          ))}
-        </div>
-
-        <section className="gallery__grid" aria-label="Прототипы">
-          {visible.map((variant) => (
-            <article className="gallery-card" key={variant.id} data-family={variant.family}>
-              <div className="gallery-card__preview">
-                <GalleryThumb
-                  variant={variant}
-                  bookmarks={bookmarks}
-                  onToggleBookmark={onToggleBookmark}
-                />
-                <a
-                  className="gallery-card__preview-link"
-                  href={variantHref(variant.id, variant.previewPageId)}
-                  aria-label={`Открыть прототип ${variant.id} «${variant.name}»`}
-                />
-              </div>
-              <div className="gallery-card__body">
-                <div className="gallery-card__topline">
-                  <span className="gallery-card__number">{variant.id}</span>
-                  <span className="gallery-card__family">
-                    {FAMILIES.find((item) => item.id === variant.family)?.label}
-                  </span>
-                  <span className="gallery-card__palette" aria-hidden="true">
-                    {variant.palette.map((color) => (
-                      <span key={color} style={{ backgroundColor: color }} />
-                    ))}
-                  </span>
-                </div>
-                <h2>
-                  <a href={variantHref(variant.id, variant.previewPageId)}>{variant.name}</a>
-                </h2>
-                <p className="gallery-card__tagline">{variant.tagline}</p>
-                <p className="gallery-card__summary">{variant.summary}</p>
-                <ul className="gallery-card__highlights" aria-label="Что смотреть">
-                  {variant.highlights.map((highlight) => (
-                    <li key={highlight}>{highlight}</li>
-                  ))}
-                </ul>
-                <div className="gallery-card__footer">
-                  <span>
-                    {mustGetPage(variant.previewPageId).navTitle}
-                  </span>
-                  <a href={variantHref(variant.id, variant.previewPageId)}>
-                    Открыть прототип <span aria-hidden="true">→</span>
-                  </a>
-                </div>
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <footer className="gallery__footer">
-          <span>Один срез канона · 31 страница</span>
-          <span>Закладки общие для всех прототипов</span>
-          <span>Канон остаётся в Обсидиане</span>
-        </footer>
-      </div>
-    </div>
-  )
-}
-
 function PrototypeLab({
   variant,
   pageId,
@@ -275,7 +86,7 @@ function PrototypeLab({
       <header className="labbar">
         <a className="labbar__back" href="#/">
           <Icon name="arrowLeft" size={14} />
-          Все варианты
+          Главная
         </a>
         <span className="labbar__badge">прототип</span>
         <label className="labbar__select">
@@ -297,7 +108,7 @@ function PrototypeLab({
         </label>
         <span className="labbar__page">{page.navTitle}</span>
         <a className="labbar__final" href={finalHref(page.id)}>
-          Сборка
+          Хэндбук
         </a>
         <nav className="labbar__nav" aria-label="Соседние варианты">
           {previous ? (
@@ -350,18 +161,13 @@ function FinalLab({
 }) {
   const page = getFullPage(pageId) ?? mustGetFullPage(FINAL_DEFAULT_PAGE_ID)
   useEffect(() => {
-    document.title = `${page.navTitle} · Итоговая сборка · Хэндбук`
+    document.title = `${page.navTitle} · Хэндбук`
   }, [page.navTitle])
   return (
     <div className="lab final-lab">
       <header className="labbar final-labbar">
-        <a className="labbar__back" href="#/">
-          <Icon name="arrowLeft" size={14} />
-          Все варианты
-        </a>
-        <span className="labbar__badge">сборка</span>
         <span className="labbar__page">{page.navTitle}</span>
-        <nav className="labbar__final-nav" aria-label="Разделы сборки">
+        <nav className="labbar__final-nav" aria-label="Разделы хэндбука">
           <a href={finalHref('overview')}>Обзор и атлас</a>
           <a href={finalHref('sec31')}>Чтение 3.1</a>
           <a href={uchensHref()}>Учения</a>
@@ -385,9 +191,6 @@ export default function App() {
   const route = useRoute()
   const [bookmarks, toggleBookmarkAndStore] = useBookmarks()
 
-  if (route.screen === 'gallery') {
-    return <Gallery bookmarks={bookmarks} onToggleBookmark={toggleBookmarkAndStore} />
-  }
   if (route.screen === 'final') {
     return (
       <FinalLab
@@ -402,7 +205,13 @@ export default function App() {
   }
   const variant = findVariant(route.variantId)
   if (!variant) {
-    return <Gallery bookmarks={bookmarks} onToggleBookmark={toggleBookmarkAndStore} />
+    return (
+      <FinalLab
+        pageId="overview"
+        bookmarks={bookmarks}
+        onToggleBookmark={toggleBookmarkAndStore}
+      />
+    )
   }
   return (
     <PrototypeLab
