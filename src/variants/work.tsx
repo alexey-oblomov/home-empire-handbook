@@ -1,14 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BookmarkButton,
   BookmarkList,
   Breadcrumbs,
   DocBody,
   LocalToc,
-  NavTree,
   PageMeta,
-  QuickLinks,
 } from '../components/shared'
+import { NavTree, QuickLinks } from '../components/prototype-shared'
 import { Icon } from '../components/icons'
 import { kindLabel, pageHref } from '../domain/navigation'
 import { PAGES } from '../domain/model'
@@ -72,7 +71,7 @@ export function V11Dispatcher(props: VariantProps): ReactNode {
             <p className="v11__eyebrow">
               {kindLabel(page)} · {page.code}
             </p>
-            <h1>{page.heading}</h1>
+            <h1 tabIndex={-1}>{page.heading}</h1>
             <WorkMeta page={page} />
           </header>
           <section className="v11__context" aria-label="Контекст страницы">
@@ -142,7 +141,7 @@ export function V12Journal(props: VariantProps): ReactNode {
               <span>Курс</span>
               <span>{kindLabel(page)} · {page.code}</span>
             </p>
-            <h1>{page.heading}</h1>
+            <h1 tabIndex={-1}>{page.heading}</h1>
             <WorkMeta page={page} />
           </header>
           <div className="v12__sheet">
@@ -168,6 +167,29 @@ function TerminalPalette({
   onClose: () => void
 }): ReactNode {
   const [query, setQuery] = useState('')
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    const trapTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return
+      const focusables = [...panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )]
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      if (!first || !last) return
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    panel.addEventListener('keydown', trapTab)
+    return () => panel.removeEventListener('keydown', trapTab)
+  }, [])
   const normalized = query.trim().toLowerCase()
   const results = PAGES.filter((page) => {
     if (!normalized) return true
@@ -175,7 +197,7 @@ function TerminalPalette({
   }).slice(0, 8)
   return (
     <div className="v13__palette" role="dialog" aria-modal="true" aria-label="Палитра команд">
-      <div className="v13__palette-panel">
+      <div className="v13__palette-panel" ref={panelRef}>
         <div className="v13__palette-head">
           <span>handbook://</span>
           <button type="button" onClick={onClose} aria-label="Закрыть палитру">
@@ -215,19 +237,39 @@ function TerminalPalette({
 export function V13Terminal(props: VariantProps): ReactNode {
   const { variant, page, breadcrumbs, bookmarks, bookmarkedPages, onToggleBookmark, scope, interactive } = props
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const commandRef = useRef<HTMLButtonElement | null>(null)
+  const previousFocus = useRef<HTMLElement | null>(null)
+  const wasOpen = useRef(false)
+
+  const openPalette = () => {
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setPaletteOpen(true)
+  }
+  const closePalette = () => setPaletteOpen(false)
+
+  useEffect(() => {
+    if (wasOpen.current && !paletteOpen) {
+      const target = previousFocus.current ?? commandRef.current
+      target?.focus()
+    }
+    wasOpen.current = paletteOpen
+  }, [paletteOpen])
 
   useEffect(() => {
     if (!interactive) return
     const handler = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setPaletteOpen((open) => !open)
+        if (paletteOpen) closePalette()
+        else openPalette()
+      } else if (event.key === 'Escape' && paletteOpen) {
+        closePalette()
       }
-      if (event.key === 'Escape') setPaletteOpen(false)
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [interactive])
+  }, [interactive, paletteOpen])
 
   return (
     <div className="variant v13" data-variant={variant.id}>
@@ -254,9 +296,10 @@ export function V13Terminal(props: VariantProps): ReactNode {
           <Breadcrumbs crumbs={breadcrumbs} variantId={variant.id} className="v13__crumbs" />
           <div className="v13__tools">
             <button
+              ref={commandRef}
               type="button"
               className="v13__command"
-              onClick={() => setPaletteOpen(true)}
+              onClick={openPalette}
               aria-label="Открыть палитру команд"
             >
               <span>Ctrl K</span>
@@ -274,7 +317,7 @@ export function V13Terminal(props: VariantProps): ReactNode {
             <p className="v13__eyebrow">
               $ cat {page.code} · {kindLabel(page)}
             </p>
-            <h1>{page.heading}</h1>
+            <h1 tabIndex={-1}>{page.heading}</h1>
             <WorkMeta page={page} />
           </header>
           <QuickLinks
@@ -287,7 +330,7 @@ export function V13Terminal(props: VariantProps): ReactNode {
         </div>
       </main>
       {paletteOpen ? (
-        <TerminalPalette variantId={variant.id} onClose={() => setPaletteOpen(false)} />
+        <TerminalPalette variantId={variant.id} onClose={closePalette} />
       ) : null}
     </div>
   )
@@ -392,7 +435,7 @@ export function V14Rail(props: VariantProps): ReactNode {
               <p className="v14__eyebrow">
                 {kindLabel(page)} · {page.code}
               </p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <WorkMeta page={page} />
             </header>
             <DocBody page={page} scope={scope} />
@@ -458,7 +501,7 @@ export function V15Tabs(props: VariantProps): ReactNode {
               <p className="v15__eyebrow">
                 {kindLabel(page)} · {page.code}
               </p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <WorkMeta page={page} />
             </header>
             <QuickLinks

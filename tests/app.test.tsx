@@ -5,7 +5,7 @@ import App from '../src/app'
 import { VariantView, VARIANT_COMPONENTS } from '../src/variants'
 import type { VariantProps } from '../src/variants/types'
 import { VARIANTS, findVariant, type VariantDef } from '../src/domain/variants'
-import { DEFAULT_BOOKMARKS, getBookmarkedPages, mustGetPage } from '../src/domain/model'
+import { DEFAULT_BOOKMARKS, PAGE_BY_ID, getBookmarkedPages, mustGetPage } from '../src/domain/model'
 import { mustGetFullPage } from '../src/domain/full-model'
 import { BOOKMARKS_STORAGE_KEY } from '../src/domain/bookmarks'
 import { buildBreadcrumbs, pageHref } from '../src/domain/navigation'
@@ -32,7 +32,7 @@ function propsFor(
   return {
     variant,
     page,
-    breadcrumbs: buildBreadcrumbs(page),
+    breadcrumbs: buildBreadcrumbs(page, PAGE_BY_ID),
     bookmarks: [...bookmarks],
     bookmarkedPages: getBookmarkedPages(bookmarks),
     onToggleBookmark,
@@ -197,7 +197,9 @@ describe('интерактивные режимы прототипов', () => {
 describe('главная страница — приложение с обзором', () => {
   test('корневой адрес открывает итоговое приложение на «Обзоре»', async () => {
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Том 0. Обзор' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 0. Обзор' }),
+    ).toBeInTheDocument()
     expect(document.querySelector('.final')).not.toBeNull()
     expect(document.querySelector('.final__atlas')).not.toBeNull()
     await waitFor(() => expect(document.title).toBe('Обзор · Хэндбук'))
@@ -215,9 +217,9 @@ describe('главная страница — приложение с обзор
     expect(screen.queryByRole('link', { name: 'Все варианты' })).not.toBeInTheDocument()
   })
 
-  test('главная ведёт в обзор, чтение и учения, но не в варианты', () => {
+  test('главная ведёт в обзор, чтение и учения, но не в варианты', async () => {
     render(<App />)
-    expect(screen.getByRole('link', { name: 'Обзор и атлас' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Обзор и атлас' })).toHaveAttribute(
       'href',
       '#/final/overview',
     )
@@ -231,9 +233,12 @@ describe('главная страница — приложение с обзор
   test('неизвестный адрес открывает главную, а не галерею', async () => {
     window.history.replaceState({}, '', '/#/что-то')
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Том 0. Обзор' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 0. Обзор' }),
+    ).toBeInTheDocument()
     expect(document.querySelector('.gallery')).toBeNull()
     await waitFor(() => expect(document.title).toBe('Обзор · Хэндбук'))
+    await waitFor(() => expect(window.location.hash).toBe('#/'))
   })
 })
 
@@ -242,6 +247,9 @@ describe('маршрут и закладки в приложении', () => {
     window.history.replaceState({}, '', '/#/p/01/sec31')
     const user = userEvent.setup()
     render(<App />)
+    await waitFor(() =>
+      expect(document.querySelector('[data-part="quick-links"]')).not.toBeNull(),
+    )
     const quick = document.querySelector<HTMLElement>('[data-part="quick-links"]')
     if (!quick) throw new Error('Нет быстрых переходов')
     await user.click(within(quick).getByRole('link', { name: /Домоправитель/ }))
@@ -259,7 +267,7 @@ describe('маршрут и закладки в приложении', () => {
     window.localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(['protocol-fire']))
     const user = userEvent.setup()
     render(<App />)
-    const addButton = screen.getByRole('button', {
+    const addButton = await screen.findByRole('button', {
       name: 'Добавить «Резиденция» в закладки',
     })
     await user.click(addButton)
@@ -289,39 +297,56 @@ describe('маршрут и закладки в приложении', () => {
     window.history.replaceState({}, '', '/#/p/01/vol14')
     const user = userEvent.setup()
     render(<App />)
-    const select = screen.getByRole('combobox', { name: 'Вариант прототипа' })
+    const select = await screen.findByRole('combobox', { name: 'Вариант прототипа' })
     await user.selectOptions(select, '07')
     await waitFor(() => expect(window.location.hash).toBe('#/p/07/vol14'))
     expect(await screen.findByRole('combobox', { name: 'Вариант прототипа' })).toHaveValue('07')
     expect(screen.getByRole('heading', { level: 1, name: 'Том 14. Волны найма' })).toBeInTheDocument()
   })
 
-  test('неизвестный вариант в адресе открывает главную', () => {
+  test('неизвестный вариант в адресе открывает главную', async () => {
     window.history.replaceState({}, '', '/#/p/99/sec31')
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Том 0. Обзор' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 0. Обзор' }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Вариант прототипа' })).not.toBeInTheDocument()
+    await waitFor(() => expect(window.location.hash).toBe('#/'))
   })
 })
 
 describe('итоговая сборка в приложении', () => {
-  test('адрес #/final открывает сборку с Резиденцией', () => {
+  test('адрес #/final открывает сборку с Резиденцией', async () => {
     window.history.replaceState({}, '', '/#/final')
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' }),
+    ).toBeInTheDocument()
     expect(document.querySelector('.final')).not.toBeNull()
   })
 
-  test('адрес #/final/overview показывает атлас', () => {
+  test('адрес #/final/overview показывает атлас', async () => {
     window.history.replaceState({}, '', '/#/final/overview')
     render(<App />)
-    expect(document.querySelector('.final__atlas')).not.toBeNull()
+    await waitFor(() => expect(document.querySelector('.final__atlas')).not.toBeNull())
   })
 
-  test('неизвестная страница в #/final/нет-страницы даёт sec31', () => {
+  test('неизвестная страница в #/final/нет-страницы даёт sec31', async () => {
     window.history.replaceState({}, '', '/#/final/нет-страницы')
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' }),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(window.location.hash).toBe('#/final/sec31'))
+  })
+
+  test('битый процент в #/final/%zz нормализует адрес на #/final', async () => {
+    window.history.replaceState({}, '', '/#/final/%zz')
+    render(<App />)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' }),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(window.location.hash).toBe('#/final'))
   })
 
   test('панель сохранённого прототипа содержит ссылку «Хэндбук» с #/final/…', async () => {
@@ -340,17 +365,17 @@ describe('итоговая сборка в приложении', () => {
 
 describe('итоговая сборка на полном каноне', () => {
   const CASES: { id: string; crumb: string; art: string }[] = [
-    { id: 'vol02', crumb: 'Том 2. Безопасность', art: '/art/v-02-security.png' },
-    { id: 'sec21', crumb: 'Том 2. Безопасность', art: '/art/v-02-security.png' },
-    { id: 'role-cso', crumb: 'Ролевые карточки', art: '/art/v-02-security.png' },
+    { id: 'vol02', crumb: 'Том 2. Безопасность', art: '/art/v-02-security.webp' },
+    { id: 'sec21', crumb: 'Том 2. Безопасность', art: '/art/v-02-security.webp' },
+    { id: 'role-cso', crumb: 'Ролевые карточки', art: '/art/v-02-security.webp' },
     {
       id: 'process-city-canteen-breakfast',
       crumb: 'Процессы',
-      art: '/art/h-01-island.png',
+      art: '/art/h-01-island.webp',
     },
-    { id: 'process-cycle', crumb: 'Процессы', art: '/art/h-04-staff.png' },
-    { id: 'helper-schemes', crumb: 'Словари и схемы', art: '/art/r-02-library.png' },
-    { id: 'succession-01', crumb: 'Преемственность', art: '/art/v-12-people.png' },
+    { id: 'process-cycle', crumb: 'Процессы', art: '/art/h-04-staff.webp' },
+    { id: 'helper-schemes', crumb: 'Словари и схемы', art: '/art/r-02-library.webp' },
+    { id: 'succession-01', crumb: 'Преемственность', art: '/art/v-12-people.webp' },
   ]
 
   for (const { id, crumb, art } of CASES) {

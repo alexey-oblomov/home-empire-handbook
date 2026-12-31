@@ -70,6 +70,15 @@ describe('раздел «Учения»: экран и дерево', () => {
     ).toBeInTheDocument()
   })
 
+  test('неизвестный файл в адресе нормализуется на README', async () => {
+    window.history.replaceState({}, '', '/#/uchens/нет-файла.md')
+    render(<UchensScreen fileId="нет-файла.md" />)
+    await waitFor(() => expect(window.location.hash).toBe('#/uchens/README.md'))
+    expect(
+      screen.getByRole('heading', { level: 1, name: UCHENS_DEFAULT_FILE.heading }),
+    ).toBeInTheDocument()
+  })
+
   test('JSON и .mjs показываются кодом, а не пустым текстом', () => {
     const json = render(
       <UchensScreen fileId="КАМПАНИЯ_2026-12/01_УЧЕНИЯ_I/01_БАЗОВАЯ_ЛИНИЯ.json" />,
@@ -140,7 +149,7 @@ describe('раздел «Учения»: поиск', () => {
     window.history.replaceState({}, '', '/#/uchens')
     const user = userEvent.setup()
     render(<App />)
-    const search = screen.getByRole('searchbox', { name: 'Поиск по названию' })
+    const search = await screen.findByRole('searchbox', { name: 'Поиск по названию' })
     await user.type(search, '00_ТОЧКА_ВХОДА')
     const results = screen.getByRole('region', { name: 'Результаты поиска' })
     const link = within(results).getByRole('link', { name: /00 ТОЧКА ВХОДА/u })
@@ -190,12 +199,15 @@ describe('раздел «Учения» в приложении', () => {
 
   test('главная и прямая сборка ведут в раздел «Учения»', async () => {
     const home = render(<App />)
-    expect(screen.getByRole('link', { name: 'Учения' })).toHaveAttribute('href', '#/uchens')
+    expect(await screen.findByRole('link', { name: 'Учения' })).toHaveAttribute(
+      'href',
+      '#/uchens',
+    )
     home.unmount()
 
     window.history.replaceState({}, '', '/#/final')
     render(<App />)
-    const link = screen.getByRole('link', { name: 'Учения' })
+    const link = await screen.findByRole('link', { name: 'Учения' })
     expect(link).toHaveAttribute('href', '#/uchens')
     await waitFor(() => expect(document.title).toBe('Резиденция · Хэндбук'))
   })

@@ -1,44 +1,14 @@
 import uchensData from '../data/uchens.json'
-import type { ContentBlock } from './model'
+import type { UchensData, UchensFile, UchensFileKind } from './types'
+import { parseUchensData } from './validation'
 
 /**
  * Производная копия `docs/УЧЕНИЯ` для раздела «Учения». Собирается
  * `scripts/build-uchens-data.mjs`; оригиналы остаются в Obsidian.
  */
-export type UchensFileKind = 'markdown' | 'json' | 'mjs' | 'text'
+export type { UchensData, UchensFile, UchensFileKind } from './types'
 
-export interface UchensFile {
-  id: string
-  name: string
-  label: string
-  folder: string
-  ext: string
-  kind: UchensFileKind
-  language: string
-  size: number
-  title: string
-  navTitle: string
-  heading: string
-  sourcePath: string
-  excerpt: false
-  blocks: ContentBlock[]
-}
-
-export interface UchensData {
-  schemaVersion: string
-  generatedBy: string
-  uchens: {
-    files: number
-    markdown: number
-    json: number
-    mjs: number
-    text: number
-    note: string
-  }
-  files: UchensFile[]
-}
-
-export const UCHENS = uchensData as unknown as UchensData
+export const UCHENS: UchensData = parseUchensData(uchensData)
 export const UCHENS_FILES: UchensFile[] = UCHENS.files
 export const UCHENS_FILE_BY_ID: ReadonlyMap<string, UchensFile> = new Map(
   UCHENS_FILES.map((file) => [file.id, file]),

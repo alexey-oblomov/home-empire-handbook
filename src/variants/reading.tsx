@@ -4,10 +4,9 @@ import {
   BookmarkList,
   Breadcrumbs,
   DocBody,
-  NavTree,
   PageMeta,
-  QuickLinks,
 } from '../components/shared'
+import { NavTree, QuickLinks } from '../components/prototype-shared'
 import { kindLabel, pageHref } from '../domain/navigation'
 import { formatUpdated } from '../domain/text'
 import type { VariantProps } from './types'
@@ -57,7 +56,7 @@ export function V01Codex(props: VariantProps): ReactNode {
                 <p className="v01__kicker">
                   {kindLabel(page)} · {page.code}
                 </p>
-                <h1>{page.heading}</h1>
+                <h1 tabIndex={-1}>{page.heading}</h1>
                 <MetaLine page={page} />
               </div>
               <BookmarkButton
@@ -126,7 +125,7 @@ export function V02Swiss(props: VariantProps): ReactNode {
               <span className="v02__code">{page.code}</span>
               <span className="v02__kind">{kindLabel(page)}</span>
             </div>
-            <h1>{page.heading}</h1>
+            <h1 tabIndex={-1}>{page.heading}</h1>
             <MetaLine page={page} />
             <QuickLinks
               variantId={variant.id}
@@ -187,7 +186,7 @@ export function V03Notes(props: VariantProps): ReactNode {
                     <p className="v03__kicker">
                       {kindLabel(page)} · {page.code}
                     </p>
-                    <h1>{page.heading}</h1>
+                    <h1 tabIndex={-1}>{page.heading}</h1>
                   </div>
                   <BookmarkButton
                     page={page}
@@ -253,7 +252,7 @@ export function V04FieldManual(props: VariantProps): ReactNode {
               <span className="v04__code">{page.code}</span>
               <div>
                 <p className="v04__kicker">{kindLabel(page)}</p>
-                <h1>{page.heading}</h1>
+                <h1 tabIndex={-1}>{page.heading}</h1>
                 <MetaLine page={page} />
               </div>
             </header>
@@ -298,7 +297,7 @@ export function V05Newspaper(props: VariantProps): ReactNode {
                 <p className="v05__kicker">
                   {kindLabel(page)} · {page.code}
                 </p>
-                <h1>{page.heading}</h1>
+                <h1 tabIndex={-1}>{page.heading}</h1>
                 <MetaLine page={page} />
               </div>
               <BookmarkButton

@@ -5,13 +5,12 @@ import {
   Breadcrumbs,
   DocBody,
   LocalToc,
-  NavTree,
-  QuickLinks,
 } from '../components/shared'
+import { NavTree, QuickLinks } from '../components/prototype-shared'
 import { Icon, type IconName } from '../components/icons'
-import { NAV_GROUPS, kindLabel, pageHref } from '../domain/navigation'
-import { assetUrl } from '../domain/assets'
-import { PAGES, SAMPLE, mustGetPage } from '../domain/model'
+import { kindLabel, pageHref } from '../domain/navigation'
+import { ART_HEIGHT, ART_WIDTH, artSrcSet, assetUrl } from '../domain/assets'
+import { NAV_GROUPS, PAGES, SAMPLE, mustGetPage } from '../domain/model'
 import { formatPeople, formatUpdated } from '../domain/text'
 import type { VariantProps } from './types'
 
@@ -110,7 +109,7 @@ export function V06Spread(props: VariantProps): ReactNode {
                 <p className="v06__kicker">
                   {kindLabel(page)} · {page.code}
                 </p>
-                <h1>{page.heading}</h1>
+                <h1 tabIndex={-1}>{page.heading}</h1>
                 <HeadMeta page={page} />
               </header>
               <DocBody page={page} scope={scope} />
@@ -183,7 +182,7 @@ export function V07Shelf(props: VariantProps): ReactNode {
           <article className="v07__article">
             <header className="v07__head">
               <p className="v07__eyebrow">{kindLabel(page)} · {page.code}</p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <HeadMeta page={page} />
             </header>
             {overview ? (
@@ -220,6 +219,8 @@ export function V08Atlas(props: VariantProps): ReactNode {
   const { variant, page, breadcrumbs, bookmarks, bookmarkedPages, onToggleBookmark, scope } = props
   const volumes = PAGES.filter((item) => item.kind === 'volume').sort((a, b) => a.order - b.order)
   const art = SAMPLE.art['island']
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const shownArt = art && failedSrc !== art.src ? art : undefined
   const overview = page.id === 'overview'
   return (
     <div className="variant v08" data-variant={variant.id}>
@@ -258,7 +259,7 @@ export function V08Atlas(props: VariantProps): ReactNode {
               <p className="v08__eyebrow">
                 <span>Атлас</span> · {kindLabel(page)} · {page.code}
               </p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <HeadMeta page={page} />
             </header>
             <QuickLinks
@@ -278,10 +279,20 @@ export function V08Atlas(props: VariantProps): ReactNode {
                     {SAMPLE.sample.volumes} томов · {formatPeople(SAMPLE.sample.peopleTotal) ?? '—'} человек
                   </p>
                 </header>
-                {art ? (
+                {shownArt ? (
                   <figure className="v08__plates">
-                    <img src={assetUrl(art.src)} alt="" />
-                    <figcaption>{art.caption}</figcaption>
+                    <img
+                      src={assetUrl(shownArt.src)}
+                      srcSet={artSrcSet(shownArt.src)}
+                      sizes="(min-width: 1200px) 900px, 100vw"
+                      width={shownArt.width ?? ART_WIDTH}
+                      height={shownArt.height ?? ART_HEIGHT}
+                      loading="lazy"
+                      decoding="async"
+                      alt=""
+                      onError={() => setFailedSrc(shownArt.src)}
+                    />
+                    <figcaption>{shownArt.caption}</figcaption>
                   </figure>
                 ) : null}
                 <div className="v08__map">
@@ -362,7 +373,7 @@ export function V09Navigator(props: VariantProps): ReactNode {
           <div className="v09__article">
             <header className="v09__head">
               <p className="v09__eyebrow">{kindLabel(page)} · {page.code}</p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <HeadMeta page={page} />
             </header>
             {overview ? (
@@ -519,7 +530,7 @@ export function V10Explorer(props: VariantProps): ReactNode {
           <article className="v10__article">
             <header className="v10__head">
               <p className="v10__eyebrow">{kindLabel(page)} · {page.code}</p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <HeadMeta page={page} />
             </header>
             {overview ? <ExplorerHome variantId={variant.id} /> : null}

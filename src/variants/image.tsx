@@ -4,13 +4,12 @@ import {
   BookmarkList,
   Breadcrumbs,
   DocBody,
-  NavTree,
   PageMeta,
-  QuickLinks,
 } from '../components/shared'
+import { NavTree, QuickLinks } from '../components/prototype-shared'
 import { Icon } from '../components/icons'
 import { kindLabel, pageHref } from '../domain/navigation'
-import { assetUrl } from '../domain/assets'
+import { ART_HEIGHT, ART_WIDTH, artSrcSet, assetUrl } from '../domain/assets'
 import { PAGES, SAMPLE } from '../domain/model'
 import { formatPeople, formatUpdated } from '../domain/text'
 import type { VariantProps } from './types'
@@ -67,7 +66,7 @@ export function V16Archive(props: VariantProps): ReactNode {
                 <span className="v16__stamp">фрагмент</span>
               </div>
               <p className="v16__kicker">{kindLabel(page)}</p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <ImageMeta page={page} />
             </header>
             <QuickLinks
@@ -117,7 +116,7 @@ export function V17Chancellery(props: VariantProps): ReactNode {
                 <span>ДИ</span>
               </div>
               <p className="v17__kicker">Домашняя империя · Хэндбук</p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <div className="v17__rule" aria-hidden="true" />
               <div className="v17__meta-row">
                 <PageMeta page={page} />
@@ -153,6 +152,8 @@ export function V18Museum(props: VariantProps): ReactNode {
       : page.id === 'vol03' || page.parentId === 'vol03'
         ? SAMPLE.art['residence']
         : undefined
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const shownArt = art && failedSrc !== art.src ? art : undefined
   return (
     <div className="variant v18" data-variant={variant.id}>
       <aside className="v18__side" data-part="sidebar">
@@ -184,19 +185,31 @@ export function V18Museum(props: VariantProps): ReactNode {
         </header>
         <div className="v18__scroll v-scroll">
           <section
-            className={`v18__hero${art ? '' : ' v18__hero--fallback'}`}
+            className={`v18__hero${shownArt ? '' : ' v18__hero--fallback'}`}
             data-code={page.code}
           >
-            {art ? <img className="v18__hero-img" src={assetUrl(art.src)} alt="" /> : null}
+            {shownArt ? (
+              <img
+                className="v18__hero-img"
+                src={assetUrl(shownArt.src)}
+                srcSet={artSrcSet(shownArt.src)}
+                sizes="(min-width: 1200px) 1160px, (min-width: 760px) calc(100vw - 280px), 100vw"
+                width={shownArt.width ?? ART_WIDTH}
+                height={shownArt.height ?? ART_HEIGHT}
+                decoding="async"
+                alt=""
+                onError={() => setFailedSrc(shownArt.src)}
+              />
+            ) : null}
             <div className="v18__hero-shade" aria-hidden="true" />
             <div className="v18__hero-copy">
               <p className="v18__eyebrow">
                 {kindLabel(page)} · {page.code}
               </p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <ImageMeta page={page} />
             </div>
-            {art ? <span className="v18__caption">{art.caption}</span> : null}
+            {shownArt ? <span className="v18__caption">{shownArt.caption}</span> : null}
           </section>
           <div className="v18__reading">
             <QuickLinks
@@ -303,7 +316,7 @@ export function V19CardFile(props: VariantProps): ReactNode {
               <p className="v19__eyebrow">
                 {kindLabel(page)} · {page.code}
               </p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <ImageMeta page={page} />
             </header>
             <QuickLinks
@@ -382,7 +395,7 @@ export function V20NightArchive(props: VariantProps): ReactNode {
               <p className="v20__eyebrow">
                 {kindLabel(page)} · {page.code}
               </p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1}>{page.heading}</h1>
               <p className="v20__meta">
                 <span>{page.owner ?? 'владелец не указан'}</span>
                 <span aria-hidden="true">·</span>

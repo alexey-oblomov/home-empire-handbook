@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { FULL_PAGES, FULL_PAGE_BY_ID } from '../domain/full-model'
 import { GROUP_LABELS, SUBGROUP_LABELS, finalHref } from '../domain/navigation'
 import type { Page } from '../domain/model'
+import { useDetailsState } from '../components/use-details-state'
 
 const byOrder = (a: Page, b: Page) => a.order - b.order
 
@@ -43,7 +44,7 @@ const VOLUME_ITEMS: VolumeItem[] = buildVolumeItems()
 const HELPER_ITEMS: SubgroupItem[] = buildSubgroups('helpers', HELPER_SUBGROUPS)
 const PROCESS_ITEMS: SubgroupItem[] = buildSubgroups('processes', PROCESS_SUBGROUPS)
 
-function NavLink({
+const NavLink = memo(function NavLink({
   page,
   active,
   branchActive = false,
@@ -69,7 +70,95 @@ function NavLink({
       <span className="nav-link__title">{page.navTitle}</span>
     </a>
   )
+})
+
+interface VolumeItemViewProps {
+  page: Page
+  children: Page[]
+  active: boolean
+  branchActive: boolean
+  activeChildId: string | null
+  open: boolean
+  onOpenChange: (key: string, open: boolean) => void
 }
+
+const VolumeItemView = memo(function VolumeItemView({
+  page,
+  children,
+  active,
+  branchActive,
+  activeChildId,
+  open,
+  onOpenChange,
+}: VolumeItemViewProps): ReactNode {
+  const key = `vol:${page.id}`
+  return (
+    <li className="nav-item">
+      <NavLink page={page} active={active} branchActive={branchActive} />
+      {children.length > 0 ? (
+        <details
+          className="nav-branch"
+          open={open}
+          onToggle={(event) => onOpenChange(key, event.currentTarget.open)}
+        >
+          <summary>Подтома · {children.length}</summary>
+          <ul className="nav-children">
+            {children.map((child) => (
+              <li key={child.id}>
+                <NavLink page={child} active={activeChildId === child.id} child />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </li>
+  )
+})
+
+interface SubgroupItemViewProps {
+  id: string
+  label: string
+  pages: Page[]
+  active: boolean
+  activePageId: string | null
+  open: boolean
+  onOpenChange: (key: string, open: boolean) => void
+}
+
+const SubgroupItemView = memo(function SubgroupItemView({
+  id,
+  label,
+  pages,
+  active,
+  activePageId,
+  open,
+  onOpenChange,
+}: SubgroupItemViewProps): ReactNode {
+  const key = `sub:${id}`
+  const className = `nav-subgroup${active ? ' is-active' : ''}`
+  return (
+    <li className="nav-item">
+      <details
+        className={className}
+        data-subgroup={id}
+        open={open}
+        onToggle={(event) => onOpenChange(key, event.currentTarget.open)}
+      >
+        <summary aria-label={`${label}, страниц: ${pages.length}`}>
+          <span className="nav-subgroup__label">{label}</span>
+          <span className="nav-subgroup__count">{pages.length}</span>
+        </summary>
+        <ul className="nav-children">
+          {pages.map((page) => (
+            <li key={page.id}>
+              <NavLink page={page} active={activePageId === page.id} child />
+            </li>
+          ))}
+        </ul>
+      </details>
+    </li>
+  )
+})
 
 export interface FullNavTreeProps {
   currentPageId: string
@@ -79,13 +168,30 @@ export interface FullNavTreeProps {
 /**
  * Дерево полного канона для сайдбара итоговой сборки: 17 корневых пунктов
  * томов с раскрываемыми подтомами, подгруппы справочников и процессов.
- * Активная ветка/подгруппа открыта, остальные сворачиваются; все ссылки —
- * `#/final/…`. DOM содержит все 234 страницы, поэтому поиск и скринридер
- * видят полный состав без «ленивой» подгрузки.
+ * Активная ветка/подгруппа открыта; остальные ветки мемоизированы и не
+ * перерисовываются при переходе по страницам. Все ссылки — `#/final/…`.
  */
 export function FullNavTree({ currentPageId, className }: FullNavTreeProps): ReactNode {
   const current = FULL_PAGE_BY_ID.get(currentPageId)
+  const currentId = current?.id ?? null
+  const currentParentId = current?.parentId ?? null
+  const currentGroup = current?.group ?? null
+  const currentSubgroup = current?.subgroup ?? null
+  const currentKind = current?.kind ?? null
   const navRef = useRef<HTMLElement>(null)
+
+  const activeKeys = useMemo(() => {
+    const keys: string[] = []
+    if (currentKind === 'volume' || (currentParentId !== null && currentGroup === 'volumes')) {
+      const volumeId = currentParentId ?? currentId
+      if (volumeId) keys.push(`vol:${volumeId}`)
+    }
+    if (currentGroup === 'helpers' || currentGroup === 'processes') {
+      keys.push(`sub:${currentSubgroup ?? ''}`)
+    }
+    return keys
+  }, [currentKind, currentParentId, currentGroup, currentSubgroup, currentId])
+  const details = useDetailsState(currentPageId, activeKeys)
 
   useEffect(() => {
     const active = navRef.current?.querySelector<HTMLElement>('.nav-link[aria-current="page"]')
@@ -107,25 +213,21 @@ export function FullNavTree({ currentPageId, className }: FullNavTreeProps): Rea
         </h2>
         <ul className="nav-group__list">
           {VOLUME_ITEMS.map(({ page, children }) => {
-            const active = current?.id === page.id
-            const branchActive =
-              active || (current?.parentId != null && current.parentId === page.id)
+            const active = currentId === page.id
+            const branchActive = active || (currentParentId !== null && currentParentId === page.id)
+            const activeChildId =
+              branchActive && currentId !== null && currentId !== page.id ? currentId : null
             return (
-              <li className="nav-item" key={page.id}>
-                <NavLink page={page} active={active} branchActive={branchActive} />
-                {children.length > 0 ? (
-                  <details className="nav-branch" open={branchActive}>
-                    <summary>Подтома · {children.length}</summary>
-                    <ul className="nav-children">
-                      {children.map((child) => (
-                        <li key={child.id}>
-                          <NavLink page={child} active={current?.id === child.id} child />
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : null}
-              </li>
+              <VolumeItemView
+                key={page.id}
+                page={page}
+                children={children}
+                active={active}
+                branchActive={branchActive}
+                activeChildId={activeChildId}
+                open={details.isOpen(`vol:${page.id}`, branchActive)}
+                onOpenChange={details.setOpen}
+              />
             )
           })}
         </ul>
@@ -138,27 +240,18 @@ export function FullNavTree({ currentPageId, className }: FullNavTreeProps): Rea
         </h2>
         <ul className="nav-group__list">
           {HELPER_ITEMS.map((subgroup) => {
-            const open = current?.group === 'helpers' && current.subgroup === subgroup.id
+            const active = currentGroup === 'helpers' && currentSubgroup === subgroup.id
             return (
-              <li className="nav-item" key={subgroup.id}>
-                <details
-                  className={`nav-subgroup${open ? ' is-active' : ''}`}
-                  data-subgroup={subgroup.id}
-                  open={open}
-                >
-                  <summary aria-label={`${subgroup.label}, страниц: ${subgroup.pages.length}`}>
-                    <span className="nav-subgroup__label">{subgroup.label}</span>
-                    <span className="nav-subgroup__count">{subgroup.pages.length}</span>
-                  </summary>
-                  <ul className="nav-children">
-                    {subgroup.pages.map((page) => (
-                      <li key={page.id}>
-                        <NavLink page={page} active={current?.id === page.id} child />
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
+              <SubgroupItemView
+                key={subgroup.id}
+                id={subgroup.id}
+                label={subgroup.label}
+                pages={subgroup.pages}
+                active={active}
+                activePageId={active ? currentId : null}
+                open={details.isOpen(`sub:${subgroup.id}`, active)}
+                onOpenChange={details.setOpen}
+              />
             )
           })}
         </ul>
@@ -171,27 +264,18 @@ export function FullNavTree({ currentPageId, className }: FullNavTreeProps): Rea
         </h2>
         <ul className="nav-group__list">
           {PROCESS_ITEMS.map((subgroup) => {
-            const open = current?.group === 'processes' && current.subgroup === subgroup.id
+            const active = currentGroup === 'processes' && currentSubgroup === subgroup.id
             return (
-              <li className="nav-item" key={subgroup.id}>
-                <details
-                  className={`nav-subgroup${open ? ' is-active' : ''}`}
-                  data-subgroup={subgroup.id}
-                  open={open}
-                >
-                  <summary aria-label={`${subgroup.label}, страниц: ${subgroup.pages.length}`}>
-                    <span className="nav-subgroup__label">{subgroup.label}</span>
-                    <span className="nav-subgroup__count">{subgroup.pages.length}</span>
-                  </summary>
-                  <ul className="nav-children">
-                    {subgroup.pages.map((page) => (
-                      <li key={page.id}>
-                        <NavLink page={page} active={current?.id === page.id} child />
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
+              <SubgroupItemView
+                key={subgroup.id}
+                id={subgroup.id}
+                label={subgroup.label}
+                pages={subgroup.pages}
+                active={active}
+                activePageId={active ? currentId : null}
+                open={details.isOpen(`sub:${subgroup.id}`, active)}
+                onOpenChange={details.setOpen}
+              />
             )
           })}
         </ul>

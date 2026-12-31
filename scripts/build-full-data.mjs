@@ -15,7 +15,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PROJECT_ROOT, projectFile } from '../../../project-root.mjs'
+import {
+  mapId,
+  parsePeople,
+  parseTome,
+  resolveOwner,
+} from './lib/canon.mjs'
+import { writeDataManifest } from './lib/manifest.mjs'
 import {
   extractContent,
   headingOf,
@@ -23,45 +29,81 @@ import {
   parseBlocks,
   splitFrontmatter,
 } from './lib/markdown.mjs'
+import { projectFile, resolveProjectRoot } from './lib/project-root.mjs'
 
 const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const PROJECT_ROOT = resolveProjectRoot()
 const OUTPUT = path.join(APP_ROOT, 'src', 'data', 'canon-full.json')
 const CHECK = process.argv.includes('--check')
 
-/** Служебные сокращения владельцев в паспортах томов и индексах. */
-const OWNER_ALIASES = {
-  cos: 'Глава кабинета',
-  cmo: 'Главный врач',
-  chro: 'Директор по персоналу',
-  cfo: 'Финансовый директор',
-  'intel-head': 'Руководитель разведки',
-  'pr-director': 'Директор по связям с общественностью',
-  'chief-counsel': 'Главный юрисконсульт',
-  'chief-auditor': 'Старший аудитор',
-  'upravlyayushchiy-zimney-rezidenciyey': 'Управляющий зимней резиденцией',
-  owner: 'Собственник',
-  // Машинные slug из паспортов/индексов, для которых нет отдельной карточки
-  // роли; названия взяты из структурированных `Тома/*.json`.
-  'nachalnik-ohrany-ploshchadok': 'Начальник охраны площадок',
-  'upravlyayushchiy-stroykoy-gorod': 'Управляющий стройкой: город и остров',
-  'upravlyayuschiy-fermami': 'Управляющий фермами',
-  'range-commandant': 'Комендант полигона',
-  'risk-officer': 'Аналитик по рискам',
-  'incident-office': 'Офис инцидентов',
-  'continuity-officer': 'Офицер по непрерывности',
-  'nachalnik-lichnoy-ohrany': 'Начальник личной охраны',
-  'upravlyayuschiy-skladski': 'Управляющий складским хабом',
-  'eco-head': 'Руководитель экологии и отходов',
-  'rukovoditel-proektnogo-ofisa': 'Руководитель проектного офиса',
-  'analitik-po-riskam': 'Аналитик по рискам',
-  'sanitarnyy-vrach-food-sa': 'Санитарный врач (Food Safety Officer)',
-  'oficer-po-bezopasnosti-p': 'Офицер по безопасности поездок',
-}
+/**
+ * @typedef {Object} CardRef
+ * @property {string} id
+ * @property {string} title
+ * @property {string} file
+ * @property {string | undefined} [owner]
+ * @property {string | undefined} [updated]
+ * @property {number | undefined} [tome]
+ */
+
+/**
+ * @typedef {Object} TomeRef
+ * @property {number} tome
+ * @property {string} folder
+ * @property {string} title
+ * @property {string | undefined} [owner]
+ * @property {number | undefined} [people]
+ */
+
+/**
+ * @typedef {Object} ProcessRef
+ * @property {string} id
+ * @property {string} title
+ * @property {string} file
+ * @property {string | null | undefined} [domain]
+ * @property {string | undefined} [owner]
+ * @property {string | undefined} [updated]
+ */
+
+/**
+ * @typedef {Object} ContentBlock
+ * @property {string} type
+ * @property {string} [text]
+ * @property {number} [level]
+ * @property {boolean} [ordered]
+ * @property {string[]} [items]
+ * @property {boolean} [truncated]
+ * @property {string[]} [head]
+ * @property {string[][]} [rows]
+ * @property {string} [language]
+ */
+
+/**
+ * @typedef {Object} PageDraft
+ * @property {string} id
+ * @property {string} kind
+ * @property {string} group
+ * @property {string | null} subgroup
+ * @property {string | null} parentId
+ * @property {string} title
+ * @property {string} navTitle
+ * @property {string} heading
+ * @property {string} code
+ * @property {number} order
+ * @property {string | null} owner
+ * @property {string | null} updated
+ * @property {number | null} people
+ * @property {number | null} tome
+ * @property {string} sourcePath
+ * @property {boolean} excerpt
+ * @property {ContentBlock[]} blocks
+ */
 
 /**
  * Читаемые id сценариев, кроме атаки. Файл без README, все восемь
  * перечислены явно, чтобы id не зависели от порядка файлов в папке.
  */
+/** @type {Record<string, string>} */
 const SCENARIO_IDS = {
   '00_Укрываем_Друзей_от_Врагов.md': 'scenario-hide-friends',
   '01_Атака_на_остров.md': 'scenario-attack',
@@ -74,6 +116,7 @@ const SCENARIO_IDS = {
 }
 
 /** Алиасы двух образцовых процессов из демонстрационного среза. */
+/** @type {Record<string, string>} */
 const PROCESS_ID_ALIASES = {
   'house.kitchen.prep': 'process-kitchen-prep',
   'house.kitchen.breakfast': 'process-breakfast',
@@ -119,33 +162,23 @@ const PROCESS_MODELS = [
 /** База протоколов, которая делится на 10 карточек по `## <title>`. */
 const BASE_PROTOCOLS_FILE = 'Helpers/Протоколы/00_Базовые протоколы.md'
 
+/** @param {string} relative @returns {string} */
 const readCanon = (relative) => fs.readFileSync(projectFile(relative, PROJECT_ROOT), 'utf8')
+/** @param {string} relative @returns {unknown} */
 const readJson = (relative) => JSON.parse(readCanon(relative).replace(/^\uFEFF/u, ''))
 
-function resolveOwner(rawOwner, roleTitles) {
-  if (!rawOwner) return null
-  return roleTitles.get(rawOwner) ?? OWNER_ALIASES[rawOwner] ?? rawOwner
-}
-
-function parsePeople(meta) {
-  const value = Number(meta.people)
-  return Number.isFinite(value) ? value : null
-}
-
-function parseTome(meta) {
-  const value = Number(meta.tome)
-  return Number.isInteger(value) ? value : null
-}
-
-function mapId(prefix, id) {
-  return `${prefix}-${id.toLowerCase()}`
-}
-
-/** Делит файл на секции `## <title>` → { title, body }. */
+/**
+ * Делит файл на секции `## <title>` → { title, body }.
+ * @param {string} body
+ * @returns {{ title: string, body: string }[]}
+ */
 function splitH2Sections(body) {
   const lines = normalizeText(body).split('\n')
+  /** @type {{ title: string, body: string }[]} */
   const sections = []
+  /** @type {string | null} */
   let currentTitle = null
+  /** @type {string[]} */
   let currentLines = []
   const push = () => {
     if (currentTitle !== null) sections.push({ title: currentTitle, body: currentLines.join('\n') })
@@ -154,7 +187,7 @@ function splitH2Sections(body) {
     const match = /^##\s+(.+)$/u.exec(line)
     if (match) {
       push()
-      currentTitle = match[1]?.trim() ?? ''
+      currentTitle = /** @type {string} */ (match[1]).trim()
       currentLines = []
     } else if (currentTitle !== null) {
       currentLines.push(line)
@@ -164,7 +197,12 @@ function splitH2Sections(body) {
   return sections
 }
 
+/**
+ * @param {{ title: string, body: string }[]} sections
+ * @returns {Map<string, string>}
+ */
 function sectionMapByTitle(sections) {
+  /** @type {Map<string, string>} */
   const map = new Map()
   for (const section of sections) {
     if (!map.has(section.title)) map.set(section.title, section.body)
@@ -172,10 +210,15 @@ function sectionMapByTitle(sections) {
   return map
 }
 
-/** Текст до первого `## ` (без H1) — общая часть контейнера. */
+/**
+ * Текст до первого `## ` (без H1) — общая часть контейнера.
+ * @param {string} body
+ * @returns {string}
+ */
 function preambleOf(body) {
   const withoutH1 = normalizeText(body).replace(/^#\s+.+$/mu, '')
   const lines = withoutH1.split('\n')
+  /** @type {string[]} */
   const result = []
   for (const line of lines) {
     if (/^##\s+/u.test(line)) break
@@ -184,6 +227,10 @@ function preambleOf(body) {
   return result.join('\n')
 }
 
+/**
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft}
+ */
 function makeOverviewPage(roleTitles) {
   const relative = '00_Обзор.md'
   const { meta, body } = splitFrontmatter(readCanon(relative))
@@ -198,8 +245,8 @@ function makeOverviewPage(roleTitles) {
     heading: headingOf(body) ?? 'Том 0. Обзор',
     code: '00',
     order: 0,
-    owner: resolveOwner(meta.owner, roleTitles),
-    updated: meta.updated ?? null,
+    owner: resolveOwner(meta['owner'], roleTitles),
+    updated: meta['updated'] ?? null,
     people: null,
     tome: null,
     sourcePath: relative,
@@ -208,6 +255,11 @@ function makeOverviewPage(roleTitles) {
   }
 }
 
+/**
+ * @param {TomeRef} tome
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft}
+ */
 function makeVolumePage(tome, roleTitles) {
   const number = String(tome.tome).padStart(2, '0')
   const relative = `Тома/${tome.folder}/${tome.folder}.md`
@@ -223,9 +275,9 @@ function makeVolumePage(tome, roleTitles) {
     heading: headingOf(body) ?? `Том ${tome.tome}. ${tome.title}`,
     code: number,
     order: tome.tome,
-    owner: resolveOwner(meta.owner ?? tome.owner, roleTitles),
-    updated: meta.updated ?? null,
-    people: Number.isInteger(tome.people) ? tome.people : null,
+    owner: resolveOwner(meta['owner'] ?? tome.owner, roleTitles),
+    updated: meta['updated'] ?? null,
+    people: typeof tome.people === 'number' && Number.isInteger(tome.people) ? tome.people : null,
     tome: tome.tome,
     sourcePath: relative,
     excerpt: false,
@@ -233,6 +285,11 @@ function makeVolumePage(tome, roleTitles) {
   }
 }
 
+/**
+ * @param {TomeRef} tome
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft[]}
+ */
 function makeSectionPages(tome, roleTitles) {
   const folder = `Тома/${tome.folder}`
   const files = fs
@@ -266,8 +323,8 @@ function makeSectionPages(tome, roleTitles) {
       heading: headingOf(body) ?? `Том ${code}. ${shortTitle}`,
       code,
       order: Number(subNum),
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: parsePeople(meta),
       tome: tomeNum,
       sourcePath: relative,
@@ -277,6 +334,11 @@ function makeSectionPages(tome, roleTitles) {
   })
 }
 
+/**
+ * @param {CardRef} card
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft}
+ */
 function makeRolePage(card, roleTitles) {
   const relative = card.file
   const text = readCanon(relative)
@@ -293,21 +355,30 @@ function makeRolePage(card, roleTitles) {
     heading,
     code: 'Роль',
     order: 0,
-    owner: resolveOwner(card.owner ?? meta.owner, roleTitles),
-    updated: card.updated ?? meta.updated ?? null,
+    owner: resolveOwner(card.owner ?? meta['owner'], roleTitles),
+    updated: card.updated || meta['updated'] || null,
     people: null,
-    tome: Number.isInteger(card.tome) ? card.tome : parseTome(meta),
+    tome: typeof card.tome === 'number' && Number.isInteger(card.tome) ? card.tome : parseTome(meta),
     sourcePath: relative,
     excerpt: false,
     blocks: extractContent(body),
   }
 }
 
+/**
+ * @param {CardRef} protocol
+ * @param {Map<string, string>} roleTitles
+ * @param {Map<string, string>} baseSections
+ * @param {Record<string, string>} baseMeta
+ * @param {ContentBlock[]} basePreambleBlocks
+ * @returns {PageDraft}
+ */
 function makeProtocolPage(protocol, roleTitles, baseSections, baseMeta, basePreambleBlocks) {
   const isBase = protocol.file === BASE_PROTOCOLS_FILE
   const relative = protocol.file
   let heading
   let blocks
+  /** @type {Record<string, string>} */
   let meta = {}
   if (isBase) {
     const body = baseSections.get(protocol.title)
@@ -338,8 +409,8 @@ function makeProtocolPage(protocol, roleTitles, baseSections, baseMeta, basePrea
     heading,
     code: 'Протокол',
     order: 0,
-    owner: resolveOwner(protocol.owner ?? meta.owner, roleTitles),
-    updated: protocol.updated ?? meta.updated ?? null,
+    owner: resolveOwner(protocol.owner ?? meta['owner'], roleTitles),
+    updated: protocol.updated || meta['updated'] || null,
     people: null,
     tome: parseTome(meta),
     sourcePath: relative,
@@ -348,15 +419,18 @@ function makeProtocolPage(protocol, roleTitles, baseSections, baseMeta, basePrea
   }
 }
 
+/** @param {Map<string, string>} roleTitles @returns {PageDraft[]} */
 function makeScenarioPages(roleTitles) {
   const names = Object.keys(SCENARIO_IDS)
   return names.map((name) => {
     const relative = `Helpers/Сценарии/${name}`
+    const id = SCENARIO_IDS[name]
+    if (!id) throw new Error(`Нет id сценария для ${name}`)
     const { meta, body } = splitFrontmatter(readCanon(relative))
     const heading = headingOf(body) ?? `Сценарий: ${name.replace(/^\d+_/u, '').replace(/\.md$/u, '').replace(/_/gu, ' ')}`
     const title = heading.replace(/^Сценарий:\s*/u, '')
     return {
-      id: SCENARIO_IDS[name],
+      id,
       kind: 'scenario',
       group: 'helpers',
       subgroup: 'scenarios',
@@ -366,8 +440,8 @@ function makeScenarioPages(roleTitles) {
       heading,
       code: 'Сценарий',
       order: 0,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: null,
       tome: parseTome(meta),
       sourcePath: relative,
@@ -377,6 +451,7 @@ function makeScenarioPages(roleTitles) {
   })
 }
 
+/** @param {Map<string, string>} roleTitles @returns {PageDraft[]} */
 function makeSuccessionPages(roleTitles) {
   const files = fs
     .readdirSync(projectFile('Helpers/Преемственность', PROJECT_ROOT))
@@ -399,8 +474,8 @@ function makeSuccessionPages(roleTitles) {
       heading,
       code: 'Преемственность',
       order: 0,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: null,
       tome: null,
       sourcePath: relative,
@@ -410,6 +485,7 @@ function makeSuccessionPages(roleTitles) {
   })
 }
 
+/** @param {Map<string, string>} roleTitles @returns {PageDraft[]} */
 function makeReferencePages(roleTitles) {
   return REFERENCE_DOCS.map((doc) => {
     const relative = doc.file
@@ -426,8 +502,8 @@ function makeReferencePages(roleTitles) {
       heading,
       code: 'Справочник',
       order: 0,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: null,
       tome: null,
       sourcePath: relative,
@@ -437,6 +513,7 @@ function makeReferencePages(roleTitles) {
   })
 }
 
+/** @param {Map<string, string>} roleTitles @returns {PageDraft[]} */
 function makeProcessModelPages(roleTitles) {
   return PROCESS_MODELS.map((model) => {
     const relative = model.file
@@ -453,8 +530,8 @@ function makeProcessModelPages(roleTitles) {
       heading,
       code: 'Модель',
       order: 0,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: null,
       tome: null,
       sourcePath: relative,
@@ -464,8 +541,15 @@ function makeProcessModelPages(roleTitles) {
   })
 }
 
+/**
+ * @param {ProcessRef[]} processIndex
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft[]}
+ */
 function makeProcessCardPages(processIndex, roleTitles) {
+  /** @type {Map<string, Map<string, string>>} */
   const cache = new Map()
+  /** @type {PageDraft[]} */
   const pages = []
   for (const process of processIndex) {
     if (!cache.has(process.file)) {
@@ -473,6 +557,7 @@ function makeProcessCardPages(processIndex, roleTitles) {
       cache.set(process.file, sectionMapByTitle(sections))
     }
     const sections = cache.get(process.file)
+    if (!sections) throw new Error(`Секции процесса не прочитаны: ${process.file}`)
     const body = sections.get(process.title)
     if (body === undefined) {
       throw new Error(`Секция процесса не найдена: ${process.title} (${process.file})`)
@@ -501,7 +586,9 @@ function makeProcessCardPages(processIndex, roleTitles) {
   return pages
 }
 
+/** @param {PageDraft[]} pages @returns {void} */
 function assignOrders(pages) {
+  /** @type {Map<string, number>} */
   const counters = new Map()
   for (const page of pages) {
     if (page.kind === 'volume' || page.kind === 'section' || page.kind === 'overview') continue
@@ -512,21 +599,31 @@ function assignOrders(pages) {
   }
 }
 
+/**
+ * @returns {{ schemaVersion: string, generatedBy: string, full: Record<string, unknown>, art: Record<string, unknown>, pages: PageDraft[] }}
+ */
 function build() {
-  const roleIndex = readJson('Helpers/Ролевые карточки/_index.json')
+  const roleIndex = /** @type {{ cards?: CardRef[] }} */ (
+    readJson('Helpers/Ролевые карточки/_index.json')
+  )
   const roleTitles = new Map(
     (roleIndex.cards ?? [])
       .filter((card) => typeof card.id === 'string' && typeof card.title === 'string')
       .map((card) => [card.id, card.title]),
   )
-  const protocolIndex = readJson('Helpers/Протоколы/_index.json')
-  const processIndex = readJson('Процессы/_index.json')
-  const tomeIndex = readJson('Тома/_index.json')
+  const protocolIndex = /** @type {{ protocols?: CardRef[] }} */ (
+    readJson('Helpers/Протоколы/_index.json')
+  )
+  const processIndex = /** @type {{ processes?: ProcessRef[] }} */ (readJson('Процессы/_index.json'))
+  const tomeIndex = /** @type {{ tomes?: TomeRef[], totals?: { people?: number | null } }} */ (
+    readJson('Тома/_index.json')
+  )
 
   const { meta: baseMeta, body: baseBody } = splitFrontmatter(readCanon(BASE_PROTOCOLS_FILE))
   const baseSections = sectionMapByTitle(splitH2Sections(baseBody))
-  const basePreambleBlocks = parseBlocks(preambleOf(baseBody))
+  const basePreambleBlocks = /** @type {ContentBlock[]} */ (parseBlocks(preambleOf(baseBody)))
 
+  /** @type {PageDraft[]} */
   const pages = []
   pages.push(makeOverviewPage(roleTitles))
 
@@ -570,11 +667,12 @@ function build() {
     }
   }
 
+  /** @param {string} kind @returns {number} */
   const count = (kind) => pages.filter((page) => page.kind === kind).length
   const updates = pages
     .map((page) => page.updated)
     .filter((value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value))
-    .sort()
+    .sort((a, b) => String(a).localeCompare(String(b)))
 
   const counts = {
     pages: pages.length,
@@ -612,9 +710,10 @@ if (CHECK) {
     console.error('canon-full.json устарел: запусти pnpm build:full')
     process.exit(1)
   }
-  console.log(`canon-full.json актуален: ${data.full.pages} страниц`)
+  console.log(`canon-full.json актуален: ${String(data.full['pages'])} страниц`)
 } else {
   fs.mkdirSync(path.dirname(OUTPUT), { recursive: true })
   fs.writeFileSync(OUTPUT, next, 'utf8')
-  console.log(`canon-full.json собран: ${data.full.pages} страниц`)
+  writeDataManifest(APP_ROOT)
+  console.log(`canon-full.json собран: ${String(data.full['pages'])} страниц`)
 }

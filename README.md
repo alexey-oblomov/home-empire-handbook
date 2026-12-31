@@ -21,22 +21,28 @@
 
 ## Запуск
 
-Нужен Node ≥ 22.18 и pnpm.
+Нужен Node ≥ 24 (см. `.nvmrc`) и pnpm 11.3.0 (закреплён `packageManager`).
+Для сборки арта из исходников вольта нужен `ffmpeg` с кодировщиком `libwebp`.
 
 ```bash
 cd F:/_Projects/_PET/02_home-empire/Apps/Хэндбук
+# PROJECT_ROOT — путь к проекту вольта; задайте переменной окружения (пример значений — .env.example)
 pnpm install --frozen-lockfile
 pnpm dev            # http://127.0.0.1:5230
-pnpm check          # сверка среза, полного канона и копии учений + lint + typecheck + 201 тест + типы тестов
-pnpm check:ci       # только кодовые проверки для GitHub Actions, без доступа к вольту
-pnpm build          # lint + typecheck + vite build
-pnpm check:data     # сверка среза с каноном, вольт не меняется
-pnpm build:data     # пересобрать срез после правки канона
+pnpm check          # проверки данных + гигиена + lint + typecheck + 234 теста + 29 тестов скриптов + типы
+pnpm check:ci       # проверки для GitHub Actions без доступа к вольту (гигиена, код, тесты)
+pnpm build          # lint + typecheck + vite build + проверка бюджета dist
+pnpm check:data     # сверка среза, арта и манифестов, вольт не меняется
+pnpm build:data     # пересобрать срез, WebP-арт и манифесты после правки канона
 pnpm check:full     # сверка полного канона с каноном, вольт не меняется
 pnpm build:full     # пересобрать canon-full.json после правки канона
 pnpm check:uchens   # сверка копии docs/УЧЕНИЯ с вольтом, вольт не меняется
 pnpm build:uchens   # пересобрать uchens.json после правки материалов учений
 ```
+
+`PROJECT_ROOT` берётся из переменной окружения или из `.env`/`.env.local`; машинного пути по умолчанию в коде нет.
+Генераторы выполняются вручную (им нужен вольт), CI проверяет целостность готовых данных по хэш-манифестам
+`scripts/data-manifest.json` и `scripts/art-manifest.json`.
 
 С рабочего стола: `scripts/start-handbook.cmd` и `scripts/stop-handbook.cmd` (порт 5230, общий launcher `scripts/app-ctl.mjs`).
 
@@ -70,7 +76,7 @@ F:/Obsidian/Vault/projects/02_home-empire
         │
         └─ scripts/build-data.mjs (только чтение)
               ├─ src/data/canon-sample.json  (31 страница, срез для сохранённых прототипов)
-              └─ public/art/*.png (21 иллюстрация: H/T/R/M и обложки V-02…V-16)
+              └─ public/art/*.webp (42 файла: 21 иллюстрация × 1344 и 900 px, H/T/R/M и обложки V-02…V-16)
         └─ scripts/build-full-data.mjs (только чтение)
               └─ src/data/canon-full.json    (234 страницы, полный канон приложения)
         └─ docs/УЧЕНИЯ/* (321 файл)
@@ -78,24 +84,26 @@ F:/Obsidian/Vault/projects/02_home-empire
                     └─ src/data/uchens.json  (321 файл, раздел «Учения» #/uchens)
 ```
 
-Срез собирает `scripts/build-data.mjs`, полный канон — `scripts/build-full-data.mjs`, копию учений — `scripts/build-uchens-data.mjs`; все три читают `PROJECT_ROOT` через внешний `project-root.mjs`. Руками `src/data/canon-sample.json`, `src/data/canon-full.json` и `src/data/uchens.json` не правим. Картинки — концепт-арты (H/T/R/M и обложки томов V-02…V-16), они подписаны в интерфейсе как иллюстрации, не канон.
+Срез собирает `scripts/build-data.mjs`, полный канон — `scripts/build-full-data.mjs`, копию учений — `scripts/build-uchens-data.mjs`; все три читают `PROJECT_ROOT` через собственный `scripts/lib/project-root.mjs` (окружение или `.env`, без машинного значения по умолчанию). Руками `src/data/canon-sample.json`, `src/data/canon-full.json` и `src/data/uchens.json` не правим. Картинки — концепт-арты (H/T/R/M и обложки томов V-02…V-16), они подписаны в интерфейсе как иллюстрации, не канон. Генераторы используют общий парсер `scripts/lib/markdown.mjs`; файлы учений вне allowlist пропускаются, содержимое проверяется на шаблоны секретов. Манифесты `scripts/data-manifest.json` и `scripts/art-manifest.json` хранят SHA-256 сгенерированных файлов и исходников арта.
 
 ## Структура
 
 ```text
 src/
-  app.tsx              маршрут, приложение, учения, закладки; галереи вариантов нет
-  domain/              типы, навигация, маршруты, закладки, 20 описаний сохранённых прототипов
-  components/          иконки, навигация, крошки, закладки, быстрые ссылки, документ
-  final/               итоговое приложение, FullNavTree, атлас, подбор hero-арта полного канона
+  app.tsx              маршрут, закладки, ленивые экраны и границы ошибок
+  domain/              типы, константы, навигация, маршруты, закладки, валидация JSON, 20 прототипов
+  components/          иконки, общие примитивы, NavTree, границы ошибок, крошки, закладки, документ
+  final/               итоговое приложение (FinalLab), FullNavTree, атлас, подбор hero-арта
   uchens/              раздел «Учения»: дерево, поиск, чтение файла
   variants/            сохранённые компоненты 20 прототипов (из приложения не открываются)
   data/                сгенерированные canon-sample.json, canon-full.json и uchens.json
   styles/              base.css, варианты 01–10 и 11–20, night.css, final.css, uchens.css
-scripts/build-data.mjs генератор среза; scripts/build-full-data.mjs — полного канона;
-scripts/build-uchens-data.mjs — копии учений; scripts/lib/markdown.mjs — общий разбор Markdown
-tests/                 201 тест: данные среза, полного канона и учений, маршруты, закладки, главная, приложение, учения, тема
-public/art/            21 иллюстрация: H/T/R/M-кадры и обложки томов V-02…V-16
+scripts/build-data.mjs генератор среза и WebP-арта; scripts/build-full-data.mjs — полного канона;
+scripts/build-uchens-data.mjs — копии учений; scripts/lib/* — общие модули генераторов и проверок;
+scripts/check-project.mjs — гигиена без вольта; scripts/check-dist.mjs — бюджет собранного dist
+tests/                 234 теста Vitest + 29 тестов Node: данные среза, полного канона и учений,
+                       маршруты, закладки, главная, приложение, учения, тема, валидация, фокус, границы ошибок
+public/art/            42 WebP-файла: 21 иллюстрация в 1344 и 900 px
 docs/plans/            бриф, план и отчёты по итоговому дизайну и полному канону
 ```
 
@@ -109,25 +117,33 @@ docs/plans/            бриф, план и отчёты по итоговом�
 - **Нет редактирования, полнотекстового поиска и синхронизации между устройствами.** Закладки живут только в браузере. Mermaid и встроенные схемы не рендерятся: вставки остаются видимыми текстовыми ссылками.
 - **Иллюстрации — концепт-арты, не канон.** Сохранённые прототипы используют H-01/H-02; hero приложения подбирается по тому/подгруппе (`full-hero-art.ts`), включая обложки V-02…V-16. Для страниц без подходящего кадра предусмотрен фолбэк без картинки.
 - **Учения — копия для чтения.** `#/uchens` показывает производный `src/data/uchens.json`; после правки материалов в вольте нужен `pnpm build:uchens`. Раздел не заменяет Obsidian и ничего не редактирует; ссылки внутри Markdown остаются подписями, а не переходами по файлам.
-- **Бандл ≈8,2 МБ (gzip ≈1,7 МБ)** из-за полного корпуса и копии учений в одном чанке; code-splitting — отдельная задача.
+- **Чанки по маршрутам.** Стартовый JS ≈165 КБ (gzip ≈54 КБ); полный канон `canon-full.json` грузится только в `FinalLab` (≈3,85 МБ, gzip ≈783 КБ), учения — только в `UchensScreen` (≈3,96 МБ, gzip ≈840 КБ), архив прототипов — отдельным чанком (≈247 КБ). Ленивые экраны показывают состояние загрузки, ошибка чанка ловится границей ошибок с кнопками «Повторить» и «Перезагрузить страницу».
+- **Арт — WebP с `srcset`.** 21 иллюстрация в 1344 и 900 px, общий вес ≈2,2 МБ (бюджет 6 МБ); у hero есть `width`/`height`, `decoding="async"`, `onError` переводит в резервный вид без картинки; нижеэкранные изображения ленивые.
+- **CSP и наблюдаемость.** В собранный `dist/index.html` добавляется ограничительная meta-CSP; телеметрии и error-tracking нет — единственный канал диагностики локальный `console.error`.
 
 ## Проверки
 
 | Контур | Где |
 |---|---|
-| Данные среза, маршруты, закладки | `pnpm test` → `tests/domain.test.ts` (48 тестов) |
+| Данные среза, маршруты, закладки, ассеты | `pnpm test` → `tests/domain.test.ts` (50 тестов) |
 | Полный канон: состав, id, целостность | `pnpm test` → `tests/full-data.test.ts` (31 тест) |
 | Учения: 321 файл, дерево, поиск, форматы | `pnpm test` → `tests/uchens-data.test.ts` (17 тестов) |
-| Главная, маршруты, закладки, сохранённые прототипы | `pnpm test` → `tests/app.test.tsx` (53 теста) |
-| Итоговое приложение | `pnpm test` → `tests/final-candidate.test.tsx` (23 теста): зоны, hero-арт полного канона, вкладки, атлас, код-блоки, пустые состояния |
+| Главная, маршруты, закладки, сохранённые прототипы | `pnpm test` → `tests/app.test.tsx` (54 теста) |
+| Итоговое приложение | `pnpm test` → `tests/final-candidate.test.tsx` (24 теста): зоны, hero-арт (WebP/srcset/onError), вкладки, атлас, код-блоки, пустые состояния |
+| Валидация JSON и неизвестный блок | `pnpm test` → `tests/data-validation.test.tsx` (7 тестов) |
 | Дерево полного канона | `pnpm test` → `tests/full-nav-tree.test.tsx` (11 тестов): группы, счётчики подгрупп, активные ветки, автопрокрутка, ссылки `#/final/` |
-| Раздел «Учения»: экран, поиск, маршруты, входы | `pnpm test` → `tests/uchens-screen.test.tsx` (14 тестов) |
-| Ночная тема | `pnpm test` → `tests/theme.test.ts` (4 теста): `night.css` подключён последним, перекрывает все светлые варианты, палитры тёмные, `uchens.css` после `final.css` |
+| Раздел «Учения»: экран, поиск, маршруты, входы | `pnpm test` → `tests/uchens-screen.test.tsx` (15 тестов) |
+| Фокус, live-объявления, details, палитра | `pnpm test` → `tests/focus-accessibility.test.tsx` (7 тестов) |
+| Границы ошибок и preload | `pnpm test` → `tests/error-boundary.test.tsx` (3 теста), `tests/preload.test.ts` (2 теста) |
+| Закладки: откат, синхронизация вкладок | `pnpm test` → `tests/bookmarks-ui.test.tsx` (4 теста) |
+| Сборка и CSP | `pnpm test` → `tests/build-config.test.ts` (3 теста) |
+| Ночная тема и кегли | `pnpm test` → `tests/theme.test.ts` (6 тестов): `night.css` последним, тёмные палитры, `uchens.css` после `final.css`, кегль ≥ 10.5 px, шрифты без незагруженных семейств |
+| Скрипты и генераторы | `pnpm test:scripts` (29 тестов Node): парсер Markdown, арт-манифест, allowlist и секреты учений, манифесты, project-root, workflow SHA, CSS, dist |
 | Типы, линтер, типы тестов | `pnpm check` |
-| CI без вольта | `pnpm check:ci` — lint, typecheck, тесты и типы тестов без `check:data`/`check:full`/`check:uchens` |
-| Сборка | `pnpm build` |
-| Свежесть среза, полного канона и копии учений | `pnpm check:data`, `pnpm check:full` и `pnpm check:uchens` (входят в `pnpm check`) |
-| CI и деплой | [ci.yml](<.github/workflows/ci.yml>), [deploy-pages.yml](<.github/workflows/deploy-pages.yml>) |
+| CI без вольта | `pnpm check:ci` — гигиена, lint, typecheck, тесты и типы тестов без `check:data`/`check:full`/`check:uchens`; манифесты ловят ручную подмену JSON и арта |
+| Сборка | `pnpm build` — lint, typecheck, `vite build`, затем `check-dist` (стартовый JS < 1 МБ, арт < 6 МБ, CSP) |
+| Свежесть среза, полного канона, копии учений и арта | `pnpm check:data`, `pnpm check:full` и `pnpm check:uchens` (входят в `pnpm check`) |
+| CI и деплой | [ci.yml](<.github/workflows/ci.yml>), [deploy-pages.yml](<.github/workflows/deploy-pages.yml>); все actions закреплены на 40-символьный SHA |
 | Общий контур проекта | `node tools/check-all.mjs` из корня проекта вольта: `Хэндбук` включён в `APP_NAMES` и C90 |
 
 ## GitHub Pages и CI
@@ -136,5 +152,6 @@ docs/plans/            бриф, план и отчёты по итоговом�
 - **Видимость:** репозиторий `home-empire-handbook` публичный, потому что GitHub Free разрешает Pages только в публичных репозиториях; `home-empire-console` и `home-empire-map` остаются приватными.
 - **CI:** [ci.yml](<.github/workflows/ci.yml>) запускает `pnpm check:ci` и `pnpm build` на push в `main` и на pull request.
 - **Деплой:** [deploy-pages.yml](<.github/workflows/deploy-pages.yml>) запускается на push в `main` и вручную (`workflow_dispatch`): собирает сайт, загружает `dist` как Pages-артефакт и публикует его.
-- **Базовый путь:** GitHub Actions получает `base_path` от `actions/configure-pages` и передаёт его в Vite через `VITE_BASE_PATH`; локально сборка остаётся в корне `/`. Абсолютные пути иллюстраций переводятся в базовый путь через [assets.ts](<src/domain/assets.ts>).
-- **Проверки данных в CI:** `check:data`, `check:full` и `check:uchens` требуют вольт Obsidian, которого нет в репозитории, поэтому GitHub Actions их не запускает. Полный локальный контур — `pnpm check`.
+- **Базовый путь:** GitHub Actions получает `base_path` от `actions/configure-pages` и передаёт его в Vite через `VITE_BASE_PATH`; значение проверяется (ведущий `/`, без пробелов, завершающий `/` добавляется), локально сборка остаётся в корне `/`. Абсолютные пути иллюстраций переводятся в базовый путь через [assets.ts](<src/domain/assets.ts>).
+- **CSP:** в собранный `dist/index.html` плагин Vite добавляет ограничительную meta-CSP (`default-src 'self'`, `script-src 'self'`, `object-src 'none'` и т. д.); `check-dist` проверяет её наличие.
+- **Проверки данных в CI:** `check:data`, `check:full` и `check:uchens` требуют вольт Obsidian, которого нет в репозитории, поэтому GitHub Actions их не запускает. Вместо них CI сверяет `scripts/data-manifest.json` и `scripts/art-manifest.json`, а `check:hygiene` дополнительно проверяет allowlist/секреты, SHA actions, кегль и границы импорта. Полный локальный контур — `pnpm check`.

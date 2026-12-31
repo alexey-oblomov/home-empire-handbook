@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BookmarkButton,
   BookmarkList,
@@ -11,7 +11,7 @@ import {
 import { Icon } from '../components/icons'
 import { finalHref, kindLabel, type Crumb } from '../domain/navigation'
 import { type Page } from '../domain/model'
-import { assetUrl } from '../domain/assets'
+import { ART_HEIGHT, ART_WIDTH, artSrcSet, assetUrl } from '../domain/assets'
 import { getFullQuickLinkPages } from '../domain/full-model'
 import { formatUpdated } from '../domain/text'
 import { heroArtForFull } from './full-hero-art'
@@ -44,6 +44,16 @@ export function FinalCandidate({
   scope,
 }: FinalCandidateProps): ReactNode {
   const art = heroArtForFull(page)
+  const [artFailed, setArtFailed] = useState(false)
+  useEffect(() => {
+    setArtFailed(false)
+  }, [page.id, art?.src])
+  const shownArt = art && !artFailed ? art : null
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const element = scrollRef.current
+    if (element) element.scrollTop = 0
+  }, [page.id])
   const kind = kindLabel(page)
   const eyebrow = page.code && page.code !== kind ? `${kind} · ${page.code}` : kind
   const overview = page.id === 'overview'
@@ -86,7 +96,7 @@ export function FinalCandidate({
       </aside>
 
       <main className="final__main" data-part="content">
-        <div className="final__scroll v-scroll">
+        <div className="final__scroll v-scroll" ref={scrollRef}>
           <Breadcrumbs
             crumbs={breadcrumbs}
             variantId="final"
@@ -95,14 +105,28 @@ export function FinalCandidate({
           />
 
           <section
-            className={`final__hero${art ? '' : ' final__hero--fallback'}`}
+            className={`final__hero${shownArt ? '' : ' final__hero--fallback'}`}
             data-code={page.code}
           >
-            {art ? <img className="final__hero-img" src={assetUrl(art.src)} alt="" /> : null}
+            {shownArt ? (
+              <img
+                className="final__hero-img"
+                src={assetUrl(shownArt.src)}
+                srcSet={artSrcSet(shownArt.src)}
+                sizes="(min-width: 1200px) 1160px, (min-width: 760px) calc(100vw - 280px), 100vw"
+                width={shownArt.width ?? ART_WIDTH}
+                height={shownArt.height ?? ART_HEIGHT}
+                decoding="async"
+                alt=""
+                onError={() => setArtFailed(true)}
+              />
+            ) : null}
             <div className="final__hero-shade" aria-hidden="true" />
             <div className="final__hero-copy">
               <p className="final__eyebrow">{eyebrow}</p>
-              <h1>{page.heading}</h1>
+              <h1 tabIndex={-1} data-page-heading="">
+                {page.heading}
+              </h1>
               <p className="final__hero-meta">
                 <span>{page.owner ?? 'владелец не указан'}</span>
                 <span aria-hidden="true">·</span>
@@ -115,7 +139,7 @@ export function FinalCandidate({
               onToggle={onToggleBookmark}
               className="final__star"
             />
-            {art ? <span className="final__caption">{art.caption}</span> : null}
+            {shownArt ? <span className="final__caption">{shownArt.caption}</span> : null}
           </section>
 
           <nav className="final__tabs" aria-label="Закреплённые страницы">

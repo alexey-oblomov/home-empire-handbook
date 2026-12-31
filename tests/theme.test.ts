@@ -42,4 +42,25 @@ describe('ночная тема всех прототипов', () => {
       expect(relativeLuminance(variant.palette[0]), `${variant.id} ${variant.name}`).toBeLessThan(0.05)
     }
   })
+
+  test('в audited CSS нет кегля меньше 10.5 px, а select имеет focus-visible', () => {
+    for (const file of ['base.css', 'final.css', 'uchens.css']) {
+      const css = read(`src/styles/${file}`)
+      for (const match of css.matchAll(/font-size\s*:\s*([0-9]*\.?[0-9]+)px/gu)) {
+        expect(Number(match[1]), `${file}: ${match[0]}`).toBeGreaterThanOrEqual(10.5)
+      }
+    }
+    const base = read('src/styles/base.css')
+    expect(base).not.toMatch(/\.labbar__select select[\s\S]*?outline\s*:\s*none/u)
+    expect(base).toContain('.labbar__select select:focus-visible')
+  })
+
+  test('шрифты не обещают незагруженных Inter/JetBrains Mono, активные состояния латунные', () => {
+    const base = read('src/styles/base.css')
+    expect(base).not.toMatch(/--font-sans:[^;]*Inter/u)
+    expect(base).not.toMatch(/--font-mono:[^;]*JetBrains/u)
+    const final = read('src/styles/final.css')
+    expect(final).toContain('--brass-soft')
+    expect(final).toContain('.final :focus-visible')
+  })
 })

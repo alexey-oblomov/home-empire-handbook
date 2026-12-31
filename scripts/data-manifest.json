@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0.0",
+  "files": {
+    "src/data/canon-sample.json": {
+      "sha256": "e500663d50622ad4541d23ef48f5d928a32cb941c241b1863dc16bb94ff8c08f",
+      "bytes": 245605
+    },
+    "src/data/canon-full.json": {
+      "sha256": "a6cbccec744385f86b928281e382a1bd95582af8cdd7dd75b00116733bcedba7",
+      "bytes": 5008003
+    },
+    "src/data/uchens.json": {
+      "sha256": "b08568a4d426fe0f8dabea9e993d6aa3d03cb359938e711b7a255f1d6f06439a",
+      "bytes": 4787178
+    }
+  }
+}

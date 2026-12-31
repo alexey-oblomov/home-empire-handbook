@@ -1,6 +1,6 @@
 nodeLinker: hoisted
 
-verifyDepsBeforeRun: false
+verifyDepsBeforeRun: error
 
 allowBuilds:
   esbuild: false

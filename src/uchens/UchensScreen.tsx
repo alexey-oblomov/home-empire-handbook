@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Breadcrumbs, DocBody, LocalToc } from '../components/shared'
 import { Icon } from '../components/icons'
+import { useDetailsState } from '../components/use-details-state'
 import { uchensHref, type Crumb } from '../domain/navigation'
 import { formatBytes } from '../domain/text'
 import {
@@ -19,63 +20,107 @@ import {
 /** Узлы дерева строятся один раз: состав папки не меняется во время сеанса. */
 const ROOT_CHILDREN: UchensTreeNode[] = UCHENS_TREE.children
 
-function TreeNode({ node, currentFileId }: { node: UchensTreeNode; currentFileId: string }): ReactNode {
-  if (node.type === 'file') {
-    const active = node.file.id === currentFileId
-    return (
-      <li className="uc-tree__item">
-        <a
-          href={uchensHref(node.file.id)}
-          className={`uc-tree__link${active ? ' is-active' : ''}`}
-          aria-current={active ? 'page' : undefined}
-          aria-label={`${node.file.label}, ${node.file.folder || 'корень'}`}
-          title={node.file.id}
-        >
-          <span className="uc-tree__label">{node.file.label}</span>
-          <span className="uc-tree__ext">{node.file.ext}</span>
-        </a>
-      </li>
-    )
-  }
-  return <FolderNode folder={node} currentFileId={currentFileId} />
+const FileLink = memo(function FileLink({
+  file,
+  active,
+}: {
+  file: UchensFile
+  active: boolean
+}): ReactNode {
+  return (
+    <li className="uc-tree__item">
+      <a
+        href={uchensHref(file.id)}
+        className={`uc-tree__link${active ? ' is-active' : ''}`}
+        aria-current={active ? 'page' : undefined}
+        aria-label={`${file.label}, ${file.folder || 'корень'}`}
+        title={file.id}
+      >
+        <span className="uc-tree__label">{file.label}</span>
+        <span className="uc-tree__ext">{file.ext}</span>
+      </a>
+    </li>
+  )
+})
+
+function isInsideFolder(fileId: string, folderPath: string): boolean {
+  return fileId === folderPath || fileId.startsWith(`${folderPath}/`)
 }
 
-function FolderNode({
-  folder,
-  currentFileId,
-}: {
+interface FolderNodeProps {
   folder: UchensTreeFolder
-  currentFileId: string
-}): ReactNode {
-  const branchActive =
-    currentFileId === folder.path || currentFileId.startsWith(`${folder.path}/`)
+  activeFileId: string | null
+  branchActive: boolean
+  open: boolean
+  isOpen: (key: string, active: boolean) => boolean
+  onOpenChange: (key: string, open: boolean) => void
+}
+
+const FolderNode = memo(function FolderNode({
+  folder,
+  activeFileId,
+  branchActive,
+  open,
+  isOpen,
+  onOpenChange,
+}: FolderNodeProps): ReactNode {
   return (
     <li className="uc-tree__item">
       <details
         className={`uc-tree__folder${branchActive ? ' is-active-branch' : ''}`}
         data-folder={folder.path}
-        open={branchActive}
+        open={open}
+        onToggle={(event) => onOpenChange(`folder:${folder.path}`, event.currentTarget.open)}
       >
         <summary aria-label={`${folder.name}, файлов: ${folder.count}`}>
           <span className="uc-tree__label">{folder.name}</span>
           <span className="uc-tree__count">{folder.count}</span>
         </summary>
         <ul className="uc-tree__children">
-          {folder.children.map((child) => (
-            <TreeNode
-              key={child.type === 'folder' ? `folder:${child.path}` : `file:${child.file.id}`}
-              node={child}
-              currentFileId={currentFileId}
-            />
-          ))}
+          {folder.children.map((child) => {
+            if (child.type !== 'folder') {
+              return (
+                <FileLink
+                  key={`file:${child.file.id}`}
+                  file={child.file}
+                  active={activeFileId === child.file.id}
+                />
+              )
+            }
+            const childActive = activeFileId !== null && isInsideFolder(activeFileId, child.path)
+            return (
+              <FolderNode
+                key={`folder:${child.path}`}
+                folder={child}
+                activeFileId={childActive ? activeFileId : null}
+                branchActive={childActive}
+                open={isOpen(`folder:${child.path}`, childActive)}
+                isOpen={isOpen}
+                onOpenChange={onOpenChange}
+              />
+            )
+          })}
         </ul>
       </details>
     </li>
   )
-}
+})
 
 export function UchensNavTree({ currentFileId }: { currentFileId: string }): ReactNode {
   const navRef = useRef<HTMLElement>(null)
+  const activeKeys = useMemo(() => {
+    const keys: string[] = []
+    const slashParts = currentFileId.split('/')
+    slashParts.pop()
+    let prefix = ''
+    for (const part of slashParts) {
+      prefix = prefix ? `${prefix}/${part}` : part
+      keys.push(`folder:${prefix}`)
+    }
+    return keys
+  }, [currentFileId])
+  const details = useDetailsState(currentFileId, activeKeys)
+
   useEffect(() => {
     const active = navRef.current?.querySelector<HTMLElement>(
       '.uc-tree__link[aria-current="page"]',
@@ -84,6 +129,7 @@ export function UchensNavTree({ currentFileId }: { currentFileId: string }): Rea
       active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
   }, [currentFileId])
+
   return (
     <nav ref={navRef} className="uc-tree" aria-label="Файлы учений">
       <p className="uc-tree__root-label">
@@ -91,13 +137,28 @@ export function UchensNavTree({ currentFileId }: { currentFileId: string }): Rea
         <span>{UCHENS.uchens.files}</span>
       </p>
       <ul className="uc-tree__list">
-        {ROOT_CHILDREN.map((child) => (
-          <TreeNode
-            key={child.type === 'folder' ? `folder:${child.path}` : `file:${child.file.id}`}
-            node={child}
-            currentFileId={currentFileId}
-          />
-        ))}
+        {ROOT_CHILDREN.map((child) =>
+          child.type === 'folder' ? (
+            <FolderNode
+              key={`folder:${child.path}`}
+              folder={child}
+              activeFileId={isInsideFolder(currentFileId, child.path) ? currentFileId : null}
+              branchActive={isInsideFolder(currentFileId, child.path)}
+              open={details.isOpen(
+                `folder:${child.path}`,
+                isInsideFolder(currentFileId, child.path),
+              )}
+              isOpen={details.isOpen}
+              onOpenChange={details.setOpen}
+            />
+          ) : (
+            <FileLink
+              key={`file:${child.file.id}`}
+              file={child.file}
+              active={currentFileId === child.file.id}
+            />
+          ),
+        )}
       </ul>
     </nav>
   )
@@ -161,16 +222,46 @@ function crumbsFor(file: UchensFile): Crumb[] {
  * Данные — производная копия, оригиналы остаются в Obsidian.
  */
 export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
-  const file = getUchensFile(fileId) ?? UCHENS_DEFAULT_FILE
+  const requestedFile = getUchensFile(fileId)
+  const file = requestedFile ?? UCHENS_DEFAULT_FILE
   const [query, setQuery] = useState('')
   const trimmed = query.trim()
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const headingRef = useRef<HTMLHeadingElement | null>(null)
+  const previousFileId = useRef(file.id)
+  const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
     document.title = `${file.label} · Учения · Хэндбук`
   }, [file.label])
 
+  useEffect(() => {
+    if (fileId !== null && !requestedFile) {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        uchensHref(UCHENS_DEFAULT_FILE.id),
+      )
+    } else if (fileId === null && window.location.hash && !/^#\/uchens\/?$/u.test(window.location.hash)) {
+      window.history.replaceState(window.history.state, '', '#/uchens')
+    }
+  }, [fileId, requestedFile])
+
+  useEffect(() => {
+    const element = scrollRef.current
+    if (element) element.scrollTop = 0
+    if (previousFileId.current !== file.id) {
+      previousFileId.current = file.id
+      setAnnouncement(`Открыт файл: ${file.heading}`)
+      headingRef.current?.focus()
+    }
+  }, [file.id, file.heading])
+
   return (
     <div className="lab final-lab uc-lab">
+      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
       <header className="labbar final-labbar">
         <a className="labbar__back" href="#/">
           <Icon name="arrowLeft" size={14} />
@@ -219,7 +310,7 @@ export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
           </aside>
 
           <main className="final__main" data-part="content">
-            <div className="final__scroll v-scroll" key={file.id}>
+            <div className="final__scroll v-scroll" ref={scrollRef}>
               <Breadcrumbs
                 crumbs={crumbsFor(file)}
                 variantId="uchens"
@@ -234,7 +325,9 @@ export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
                   <p className="final__eyebrow">
                     Учения · {UCHENS_KIND_LABELS[file.kind]}
                   </p>
-                  <h1>{file.heading}</h1>
+                  <h1 ref={headingRef} tabIndex={-1} data-page-heading="">
+                    {file.heading}
+                  </h1>
                   <p className="final__hero-meta">
                     <span>{file.name}</span>
                     <span aria-hidden="true">·</span>

@@ -1,35 +1,17 @@
 import canonicalFull from '../data/canon-full.json'
-import { QUICK_LINK_IDS, type Page } from './model'
+import { QUICK_LINK_IDS } from './constants'
+import type { CanonFull, Page } from './types'
+import { parseCanonFull } from './validation'
+
+export type { CanonFull, Page } from './types'
+export { QUICK_LINK_IDS } from './constants'
 
 /**
  * Полный канон — 234 страницы для итоговой сборки `#/final`. Собирается
  * `scripts/build-full-data.mjs` в `src/data/canon-full.json`; демонстрационный
  * срез (`model.ts`) и двадцать прототипов остаются на `canon-sample.json`.
  */
-export interface CanonFull {
-  schemaVersion: string
-  generatedBy: string
-  full: {
-    pages: number
-    overview: number
-    volumes: number
-    sections: number
-    roles: number
-    protocols: number
-    scenarios: number
-    successions: number
-    references: number
-    processModels: number
-    processes: number
-    updatedThrough: string | null
-    peopleTotal: number | null
-    note: string
-  }
-  art: Record<string, unknown>
-  pages: Page[]
-}
-
-export const FULL = canonicalFull as unknown as CanonFull
+export const FULL: CanonFull = parseCanonFull(canonicalFull)
 export const FULL_PAGES: Page[] = FULL.pages
 export const FULL_PAGE_BY_ID: ReadonlyMap<string, Page> = new Map(
   FULL_PAGES.map((page) => [page.id, page]),

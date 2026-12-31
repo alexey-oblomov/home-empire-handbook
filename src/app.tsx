@@ -1,32 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { parseRouteInfo, routeHash, type RouteInfo } from './domain/navigation'
+import { DEFAULT_BOOKMARKS } from './domain/constants'
 import {
-  ALL_PAGE_IDS,
-  buildBreadcrumbs,
-  finalHref,
-  parseRoute,
-  uchensHref,
-  variantHref,
-  type Route,
-} from './domain/navigation'
-import { DEFAULT_BOOKMARKS, getBookmarkedPages, getPage, mustGetPage } from './domain/model'
-import {
-  FULL_ALL_PAGE_IDS,
-  FULL_PAGE_BY_ID,
-  getFullBookmarkedPages,
-  getFullPage,
-  mustGetFullPage,
-} from './domain/full-model'
-import {
-  loadBookmarks,
+  BOOKMARKS_STORAGE_KEY,
+  loadBookmarksRaw,
+  parseBookmarksValue,
   saveBookmarks,
   toggleBookmark,
   type StorageLike,
 } from './domain/bookmarks'
-import { VARIANTS, findVariant, type VariantDef } from './domain/variants'
-import { Icon } from './components/icons'
-import { VariantView } from './variants'
-import { FINAL_DEFAULT_PAGE_ID, FinalCandidate } from './final/FinalCandidate'
-import { UchensScreen } from './uchens/UchensScreen'
+import { findVariant } from './domain/variants'
+import { ErrorBoundary } from './components/ErrorBoundary'
+
+const FinalLab = lazy(() => import('./final/FinalLab').then((module) => ({ default: module.FinalLab })))
+const PrototypeLab = lazy(() =>
+  import('./variants/PrototypeLab').then((module) => ({ default: module.PrototypeLab })),
+)
+const UchensScreen = lazy(() =>
+  import('./uchens/UchensScreen').then((module) => ({ default: module.UchensScreen })),
+)
 
 function browserStorage(): StorageLike | null {
   if (typeof window === 'undefined') return null
@@ -37,188 +29,153 @@ function browserStorage(): StorageLike | null {
   }
 }
 
-function useRoute(): Route {
+function readStored(storage: StorageLike | null): string[] | null {
+  if (!storage) return null
+  try {
+    return parseBookmarksValue(storage.getItem(BOOKMARKS_STORAGE_KEY))
+  } catch {
+    return null
+  }
+}
+
+const SAVE_ERROR = 'Не удалось сохранить закладки: хранилище недоступно или переполнено.'
+
+interface BookmarksState {
+  bookmarks: string[]
+  toggle: (pageId: string) => void
+  prune: (validIds: ReadonlySet<string>) => void
+  notice: string | null
+}
+
+/**
+ * Закладки: запись только по реальному изменению, откат при ошибке
+ * хранилища и синхронизация между вкладками через событие `storage`.
+ */
+function useBookmarks(): BookmarksState {
+  const [bookmarks, setBookmarks] = useState<string[]>(() =>
+    loadBookmarksRaw(browserStorage(), DEFAULT_BOOKMARKS),
+  )
+  const [notice, setNotice] = useState<string | null>(null)
+  const currentRef = useRef(bookmarks)
+  useEffect(() => {
+    currentRef.current = bookmarks
+  }, [bookmarks])
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== BOOKMARKS_STORAGE_KEY) return
+      const next = event.key === null ? null : parseBookmarksValue(event.newValue)
+      const value = next ?? [...DEFAULT_BOOKMARKS]
+      currentRef.current = value
+      setBookmarks(value)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  const toggle = useCallback((pageId: string) => {
+    const storage = browserStorage()
+    const current = readStored(storage) ?? currentRef.current
+    const next = toggleBookmark(current, pageId)
+    const saved = saveBookmarks(storage, next)
+    if (!saved) {
+      setNotice(SAVE_ERROR)
+      return
+    }
+    currentRef.current = next
+    setBookmarks(next)
+    setNotice(null)
+  }, [])
+
+  const prune = useCallback((validIds: ReadonlySet<string>) => {
+    const current = currentRef.current
+    const next = current.filter((id) => validIds.has(id))
+    if (next.length === current.length) return
+    const storage = browserStorage()
+    const saved = saveBookmarks(storage, next)
+    currentRef.current = next
+    setBookmarks(next)
+    setNotice(saved ? null : SAVE_ERROR)
+  }, [])
+
+  return { bookmarks, toggle, prune, notice }
+}
+
+interface RouteState {
+  info: RouteInfo
+  hash: string
+}
+
+function useRoute(): RouteState {
   const [hash, setHash] = useState(() => (typeof window === 'undefined' ? '#' : window.location.hash))
   useEffect(() => {
     const update = () => setHash(window.location.hash)
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])
-  return parseRoute(hash)
+  const info = useMemo(() => parseRouteInfo(hash), [hash])
+  return { info, hash }
 }
 
-/** Закладки общие: валидны и id среза, и id полного канона. */
-const BOOKMARK_PAGE_IDS: ReadonlySet<string> = new Set([...ALL_PAGE_IDS, ...FULL_ALL_PAGE_IDS])
-
-function useBookmarks(): [string[], (pageId: string) => void] {
-  const [ids, setIds] = useState<string[]>(() =>
-    loadBookmarks(browserStorage(), BOOKMARK_PAGE_IDS, DEFAULT_BOOKMARKS),
-  )
-  useEffect(() => {
-    saveBookmarks(browserStorage(), ids)
-  }, [ids])
-  const toggle = useCallback((pageId: string) => {
-    setIds((current) => toggleBookmark(current, pageId))
-  }, [])
-  return [ids, toggle]
-}
-
-function PrototypeLab({
-  variant,
-  pageId,
-  bookmarks,
-  onToggleBookmark,
-}: {
-  variant: VariantDef
-  pageId: string | null
-  bookmarks: string[]
-  onToggleBookmark: (pageId: string) => void
-}) {
-  const page = getPage(pageId) ?? mustGetPage(variant.previewPageId)
-  const index = VARIANTS.findIndex((item) => item.id === variant.id)
-  const previous = index > 0 ? VARIANTS[index - 1] : undefined
-  const next = index >= 0 && index < VARIANTS.length - 1 ? VARIANTS[index + 1] : undefined
-  useEffect(() => {
-    document.title = `${page.navTitle} · ${variant.name} · Хэндбук`
-  }, [page.navTitle, variant.name])
+function LoadingScreen() {
   return (
-    <div className="lab">
-      <header className="labbar">
-        <a className="labbar__back" href="#/">
-          <Icon name="arrowLeft" size={14} />
-          Главная
-        </a>
-        <span className="labbar__badge">прототип</span>
-        <label className="labbar__select">
-          <span className="visually-hidden">Вариант</span>
-          <select
-            value={variant.id}
-            onChange={(event) => {
-              const nextVariant = findVariant(event.target.value)
-              if (nextVariant) window.location.hash = variantHref(nextVariant.id, page.id)
-            }}
-            aria-label="Вариант прототипа"
-          >
-            {VARIANTS.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.id} · {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="labbar__page">{page.navTitle}</span>
-        <a className="labbar__final" href={finalHref(page.id)}>
-          Хэндбук
-        </a>
-        <nav className="labbar__nav" aria-label="Соседние варианты">
-          {previous ? (
-            <a href={variantHref(previous.id, page.id)} title={`${previous.id} · ${previous.name}`}>
-              <Icon name="chevronLeft" size={14} />
-            </a>
-          ) : (
-            <span className="labbar__nav-disabled">
-              <Icon name="chevronLeft" size={14} />
-            </span>
-          )}
-          <span className="labbar__counter">
-            {index + 1} / {VARIANTS.length}
-          </span>
-          {next ? (
-            <a href={variantHref(next.id, page.id)} title={`${next.id} · ${next.name}`}>
-              <Icon name="chevronRight" size={14} />
-            </a>
-          ) : (
-            <span className="labbar__nav-disabled">
-              <Icon name="chevronRight" size={14} />
-            </span>
-          )}
-        </nav>
-      </header>
-      <div className="lab__stage" key={`${variant.id}:${page.id}`}>
-        <VariantView
-          variant={variant}
-          page={page}
-          breadcrumbs={buildBreadcrumbs(page)}
-          bookmarks={bookmarks}
-          bookmarkedPages={getBookmarkedPages(bookmarks)}
-          onToggleBookmark={onToggleBookmark}
-          scope={`main-${variant.id}`}
-          interactive
-        />
-      </div>
-    </div>
-  )
-}
-
-function FinalLab({
-  pageId,
-  bookmarks,
-  onToggleBookmark,
-}: {
-  pageId: string | null
-  bookmarks: string[]
-  onToggleBookmark: (pageId: string) => void
-}) {
-  const page = getFullPage(pageId) ?? mustGetFullPage(FINAL_DEFAULT_PAGE_ID)
-  useEffect(() => {
-    document.title = `${page.navTitle} · Хэндбук`
-  }, [page.navTitle])
-  return (
-    <div className="lab final-lab">
-      <header className="labbar final-labbar">
-        <span className="labbar__page">{page.navTitle}</span>
-        <nav className="labbar__final-nav" aria-label="Разделы хэндбука">
-          <a href={finalHref('overview')}>Обзор и атлас</a>
-          <a href={finalHref('sec31')}>Чтение 3.1</a>
-          <a href={uchensHref()}>Учения</a>
-        </nav>
-      </header>
-      <div className="lab__stage" key={page.id}>
-        <FinalCandidate
-          page={page}
-          breadcrumbs={buildBreadcrumbs(page, FULL_PAGE_BY_ID)}
-          bookmarks={bookmarks}
-          bookmarkedPages={getFullBookmarkedPages(bookmarks)}
-          onToggleBookmark={onToggleBookmark}
-          scope="main-final"
-        />
-      </div>
+    <div className="loading-screen" role="status" aria-live="polite">
+      Загрузка раздела…
     </div>
   )
 }
 
 export default function App() {
-  const route = useRoute()
-  const [bookmarks, toggleBookmarkAndStore] = useBookmarks()
+  const { info, hash } = useRoute()
+  const { bookmarks, toggle, prune, notice } = useBookmarks()
+  const route = info.route
+  const routeKey = routeHash(route)
 
+  useEffect(() => {
+    if (
+      info.fallback !== null &&
+      typeof window !== 'undefined' &&
+      window.location.hash &&
+      window.location.hash !== '#/'
+    ) {
+      window.history.replaceState(window.history.state, '', '#/')
+    }
+  }, [info.fallback, hash])
+
+  let screen
   if (route.screen === 'final') {
-    return (
+    screen = (
       <FinalLab
         pageId={route.pageId}
         bookmarks={bookmarks}
-        onToggleBookmark={toggleBookmarkAndStore}
+        onToggleBookmark={toggle}
+        onPruneBookmarks={prune}
       />
     )
-  }
-  if (route.screen === 'uchens') {
-    return <UchensScreen fileId={route.fileId} />
-  }
-  const variant = findVariant(route.variantId)
-  if (!variant) {
-    return (
-      <FinalLab
-        pageId="overview"
+  } else if (route.screen === 'uchens') {
+    screen = <UchensScreen fileId={route.fileId} />
+  } else {
+    const variant = findVariant(route.variantId)
+    screen = variant ? (
+      <PrototypeLab
+        variant={variant}
+        pageId={route.pageId}
         bookmarks={bookmarks}
-        onToggleBookmark={toggleBookmarkAndStore}
+        onToggleBookmark={toggle}
       />
-    )
+    ) : null
   }
+
   return (
-    <PrototypeLab
-      variant={variant}
-      pageId={route.pageId}
-      bookmarks={bookmarks}
-      onToggleBookmark={toggleBookmarkAndStore}
-    />
+    <>
+      <ErrorBoundary resetKey={routeKey} title="Страница не открылась">
+        <Suspense fallback={<LoadingScreen />}>{screen}</Suspense>
+      </ErrorBoundary>
+      {notice ? (
+        <div className="storage-notice" role="alert">
+          {notice}
+        </div>
+      ) : null}
+    </>
   )
 }

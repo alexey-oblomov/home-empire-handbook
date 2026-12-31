@@ -1,0 +1,347 @@
+{
+  "schemaVersion": "1.0.0",
+  "widths": [
+    1344,
+    900
+  ],
+  "height": 768,
+  "quality": 78,
+  "assets": {
+    "h-01-island": {
+      "source": "assets/Концепт-арты/H-01_Остров_общий_вид.png",
+      "sourceSha256": "76cd7e26576e40134018c2fce02f675128b4d5869273082e97530d01e0004330",
+      "outputs": {
+        "900": {
+          "file": "h-01-island-900.webp",
+          "sha256": "854a43a4b992c65f5ff287f983537eb8c796eb34c76e6a3d58fe8d1f04e76660",
+          "bytes": 36636
+        },
+        "1344": {
+          "file": "h-01-island.webp",
+          "sha256": "0a3f2856fb65bb67c6c95ef23e394036b9dce384f89eade39a61d1261945f326",
+          "bytes": 99352
+        }
+      }
+    },
+    "h-02-residence": {
+      "source": "assets/Концепт-арты/H-02_Резиденция_вид_с_моря.png",
+      "sourceSha256": "ccdcbdc71f3bb7d24e22388fd9cb1a6661b793efaab54ea8ac2677ba12a435e2",
+      "outputs": {
+        "900": {
+          "file": "h-02-residence-900.webp",
+          "sha256": "66b7aa4bfd44cd0f5f9f1e6843378386af6c160cedc78ca643c46160c6f63376",
+          "bytes": 25308
+        },
+        "1344": {
+          "file": "h-02-residence.webp",
+          "sha256": "d586b73fea899500de6a9071f6358e843879eb9c24380904c985b52f423a497d",
+          "bytes": 68294
+        }
+      }
+    },
+    "h-03-core": {
+      "source": "assets/Концепт-арты/H-03_Ядро_резиденции_интерьер.png",
+      "sourceSha256": "3a57d7bf18b7cbb73f85a915a1629c1128b6c001d410e6d2de2c9d6f3a9f17d8",
+      "outputs": {
+        "900": {
+          "file": "h-03-core-900.webp",
+          "sha256": "dcebdbfb93fa9bbeb5968448f399acc90cacfc906a2fcbbdf35bb35b5b216eec",
+          "bytes": 17828
+        },
+        "1344": {
+          "file": "h-03-core.webp",
+          "sha256": "db034b7dd05401bc1f0d4516dffe6cda5d4cd7a27d17665594d5b0036367ad8f",
+          "bytes": 37836
+        }
+      }
+    },
+    "h-04-staff": {
+      "source": "assets/Концепт-арты/H-04_Штаб_дежурного_старшего_v6.png",
+      "sourceSha256": "620f518f38a15b157f284381d6ee46c45ca9e37199552058d93ca10a5f4f2a76",
+      "outputs": {
+        "900": {
+          "file": "h-04-staff-900.webp",
+          "sha256": "93ba1c2e497ac6fd515bc9355afe067e8609ff9f585529b87a46be02b80e5d87",
+          "bytes": 10748
+        },
+        "1344": {
+          "file": "h-04-staff.webp",
+          "sha256": "58251fc91394357a443d2de092756e022188a13d5045a24cd32ce24b5be97104",
+          "bytes": 21234
+        }
+      }
+    },
+    "h-05-construction": {
+      "source": "assets/Концепт-арты/H-05_Стройка_резиденции.png",
+      "sourceSha256": "5e6068ad69a6496ae1e1ed0ddc30483db6100e5d18f26a2d634fa7171be8d802",
+      "outputs": {
+        "900": {
+          "file": "h-05-construction-900.webp",
+          "sha256": "6e78570d7633461fd4a4e27fb33e34dcb578544e5ba03cbaeeb9d3afbb8ac2e8",
+          "bytes": 26948
+        },
+        "1344": {
+          "file": "h-05-construction.webp",
+          "sha256": "aa4fb1c4c4d64837c92c4eeeacf3500544df3bbbb485d6e20c8067ba5b8ee91e",
+          "bytes": 60174
+        }
+      }
+    },
+    "t-01-quiet": {
+      "source": "assets/Концепт-арты/T-01_Комната_тишины_Кокон.png",
+      "sourceSha256": "9a11721c939b015c685439c9abe4c55faa4b1b953550bc450deaa789669b689f",
+      "outputs": {
+        "900": {
+          "file": "t-01-quiet-900.webp",
+          "sha256": "cf04a22cfc6b6a3a6a0083e7549ac0045f25c4fe3b35fb53d3a2cad361e87381",
+          "bytes": 24756
+        },
+        "1344": {
+          "file": "t-01-quiet.webp",
+          "sha256": "da8c12a8d89c595c784d994d0cba820b509b7faccd47fd06d82ba08c65837439",
+          "bytes": 58820
+        }
+      }
+    },
+    "r-02-library": {
+      "source": "assets/Концепт-арты/R-02_Библиотека_и_кабинет_тишины.png",
+      "sourceSha256": "3d559e242188b210a3ce46987cdd4bd8fdd8a199d0dd86003a7f5011f2d7a482",
+      "outputs": {
+        "900": {
+          "file": "r-02-library-900.webp",
+          "sha256": "6b090bd516682658654ec0f8e65f2e1145a5226dcfa400a025496f5f8a2b3692",
+          "bytes": 34102
+        },
+        "1344": {
+          "file": "r-02-library.webp",
+          "sha256": "c09e6055762f2fee2cfec9d43396e5015bc215794ffa71b5713764c26c259f31",
+          "bytes": 91534
+        }
+      }
+    },
+    "r-05-lounge": {
+      "source": "assets/Концепт-арты/R-05_Комната_отдыха_с_друзьями.png",
+      "sourceSha256": "b0826f449aee9eee2819548115e7c8011101560e19f97ff573dd31eedd924c36",
+      "outputs": {
+        "900": {
+          "file": "r-05-lounge-900.webp",
+          "sha256": "103a217dfa183353558522c83ebe707a5300dd43bd8858dded26ad0a170f47d1",
+          "bytes": 13948
+        },
+        "1344": {
+          "file": "r-05-lounge.webp",
+          "sha256": "750a194a6d4cd28ca32efe677f74650f9b08621b02e6cb11437e47058e0b0fa1",
+          "bytes": 26776
+        }
+      }
+    },
+    "m-03-valley": {
+      "source": "assets/Концепт-арты/M-03_Пробная_карта_река_и_поля_наклон.png",
+      "sourceSha256": "5f8bde21221e1d3b5da36bd0dce13f433b176bbf61f097ec7a6a1d817210ae23",
+      "outputs": {
+        "900": {
+          "file": "m-03-valley-900.webp",
+          "sha256": "5f390eb6d77218d995b73dd5e4eda55d7567a8da849de2b90308c2bbbd9e70b9",
+          "bytes": 54446
+        },
+        "1344": {
+          "file": "m-03-valley.webp",
+          "sha256": "de2da17756a38ddd11bb1dbc6052fefcb86c8afa3cfc64acba4baa556fb9af59",
+          "bytes": 144556
+        }
+      }
+    },
+    "m-05-village": {
+      "source": "assets/Концепт-арты/M-05_Пробная_карта_деревня_сверху_плотнее.png",
+      "sourceSha256": "f95c00b667705647fff845943fb06339918b6f45c171b555651b00c24f741e2e",
+      "outputs": {
+        "900": {
+          "file": "m-05-village-900.webp",
+          "sha256": "226e6e806fc2070a4fa7d8db217d0918339b0e2d4a8f179dc8a631977be510aa",
+          "bytes": 65026
+        },
+        "1344": {
+          "file": "m-05-village.webp",
+          "sha256": "2393d292cc3328d7e86cde5d3ff5069bec4f0165b6ec7b07edf821840b4d9eec",
+          "bytes": 164866
+        }
+      }
+    },
+    "v-02-security": {
+      "source": "assets/Концепт-арты/V-02_Безопасность_КПП.png",
+      "sourceSha256": "b004732a4e2001f0c7618030360ae960a29a5c2711373e8b2dc70add3f1feaf5",
+      "outputs": {
+        "900": {
+          "file": "v-02-security-900.webp",
+          "sha256": "dde3c898093105d49207bce0b44ed63b7b35666fbdba7ffe6adee4797f1abb1d",
+          "bytes": 33018
+        },
+        "1344": {
+          "file": "v-02-security.webp",
+          "sha256": "eadf43f601e0a24a12d131fccbbf61962cab607160168c39d42a5fe57a892c54",
+          "bytes": 86986
+        }
+      }
+    },
+    "v-05-supply": {
+      "source": "assets/Концепт-арты/V-05_Снабжение_Порт_v2.png",
+      "sourceSha256": "53492ff2fc3e5f62de651ce0220ced0c3876b36ebdb6c739b2ae2f054da08e0e",
+      "outputs": {
+        "900": {
+          "file": "v-05-supply-900.webp",
+          "sha256": "9272f560ce20f586a50b36d58498c99dc8dfb847561986dd247c3bb5330b831c",
+          "bytes": 27896
+        },
+        "1344": {
+          "file": "v-05-supply.webp",
+          "sha256": "8d46c3d5d31eac0025d2ecd083bde4b133746d70e5379630064ea511773e51c8",
+          "bytes": 75186
+        }
+      }
+    },
+    "v-06-medicine": {
+      "source": "assets/Концепт-арты/V-06_Медицина_Клиника.png",
+      "sourceSha256": "34646b0d8da5cf13a5b4dfade9ec3c794cc59911330fec259528cf5b81a80005",
+      "outputs": {
+        "900": {
+          "file": "v-06-medicine-900.webp",
+          "sha256": "1fca6d732f6de77017a3efcc9b5d76c02c3b9edb9d2ea4b54d0765ab600f285e",
+          "bytes": 40614
+        },
+        "1344": {
+          "file": "v-06-medicine.webp",
+          "sha256": "13d082626e12b41a850961f137b669fe46dee2efefdfdb6f53e749dde017a3c5",
+          "bytes": 110210
+        }
+      }
+    },
+    "v-07-defense": {
+      "source": "assets/Концепт-арты/V-07_Оборона_Сектор_v2.png",
+      "sourceSha256": "ca38e4cdf424b5feb2ac4c631e03bd9617a9642d22eb401bf64722b238042295",
+      "outputs": {
+        "900": {
+          "file": "v-07-defense-900.webp",
+          "sha256": "a97bbd7ec5b338ed1b644a005506df2a717d3903d8df78bd1e475fc2974207f7",
+          "bytes": 50836
+        },
+        "1344": {
+          "file": "v-07-defense.webp",
+          "sha256": "9f7f75cb6f90bb89d6e91f08ef1b613c4bb689c09e3a46985f173858a863fcf7",
+          "bytes": 145666
+        }
+      }
+    },
+    "v-08-intel": {
+      "source": "assets/Концепт-арты/V-08_Разведка_Штаб.png",
+      "sourceSha256": "04ca613cd86030ca15f2d2488da28e80388478525e44fdba6bdd00eb5bb0c337",
+      "outputs": {
+        "900": {
+          "file": "v-08-intel-900.webp",
+          "sha256": "23d74e884a0709c799a0b316096a66f4b1e3de767c6ccbae9fd7ebb32cf128b9",
+          "bytes": 20634
+        },
+        "1344": {
+          "file": "v-08-intel.webp",
+          "sha256": "f2ac62238913a5d56f3d4549bcc4e8a948a0fc4dbbc157391a305c65cd1f23ea",
+          "bytes": 42756
+        }
+      }
+    },
+    "v-09-politics": {
+      "source": "assets/Концепт-арты/V-09_Политика_Кабинет.png",
+      "sourceSha256": "460c0caac6b5d73725abb08165080f1ab7cd8d7a1e43a5b38131ae26309e392e",
+      "outputs": {
+        "900": {
+          "file": "v-09-politics-900.webp",
+          "sha256": "75496b2818322e879a8be460fb0abec569baf2db895df8f00fdff26648cc6db8",
+          "bytes": 13404
+        },
+        "1344": {
+          "file": "v-09-politics.webp",
+          "sha256": "cc62698ddb435fe66dc04d3de3438b9f0c1b4c11fb4a9a91ab4ae4f193afd599",
+          "bytes": 23352
+        }
+      }
+    },
+    "v-10-finance": {
+      "source": "assets/Концепт-арты/V-10_Финансы_Казначейство_v2.png",
+      "sourceSha256": "d2283d411cb8977b5b23ec3dcf0defde50a6b7018896b2146fd1330ddccb9f2e",
+      "outputs": {
+        "900": {
+          "file": "v-10-finance-900.webp",
+          "sha256": "c48b5efae76f84981ac71baf2dcfac0014529288e60bb9a3377f785477d3b253",
+          "bytes": 25856
+        },
+        "1344": {
+          "file": "v-10-finance.webp",
+          "sha256": "af540450c0635e3036cf092656b75bfdaf2c96e25088e38c22707f616c8cb860",
+          "bytes": 70230
+        }
+      }
+    },
+    "v-12-people": {
+      "source": "assets/Концепт-арты/V-12_Люди_Обучение.png",
+      "sourceSha256": "5dbbabea9c8006b48fa8da92b03bf51a6e56f9ab67cd0570a7e06a8c9db1952b",
+      "outputs": {
+        "900": {
+          "file": "v-12-people-900.webp",
+          "sha256": "2464b167d03176c0900a4c4ba751fa4760122324ff1f70d1512e8e0d5d69b669",
+          "bytes": 30110
+        },
+        "1344": {
+          "file": "v-12-people.webp",
+          "sha256": "a46050a7b3a25c0634c84d341350d32336c40a1a7b864f5a586197895c4e77bf",
+          "bytes": 80304
+        }
+      }
+    },
+    "v-13-contours": {
+      "source": "assets/Концепт-арты/V-13_Контуры_Аудит_v2.png",
+      "sourceSha256": "731f1ab5325f9f61d64078cb1bc4740d0630430a6585d6555da64434de306293",
+      "outputs": {
+        "900": {
+          "file": "v-13-contours-900.webp",
+          "sha256": "030bf87d9c3e64ee90e240199c77a27b04e01e525884d97e0ccb414108d07afe",
+          "bytes": 20170
+        },
+        "1344": {
+          "file": "v-13-contours.webp",
+          "sha256": "fc7e76ab100903aa3d4dd2c593e5d5c2b6c7b1fc3d94b4b9900b8d7ef5bba50c",
+          "bytes": 36584
+        }
+      }
+    },
+    "v-14-waves": {
+      "source": "assets/Концепт-арты/V-14_Волны_Этапы.png",
+      "sourceSha256": "90430b18ce2360a349b33b4e3fb205c661752c869d43cf3101349a5046116ff7",
+      "outputs": {
+        "900": {
+          "file": "v-14-waves-900.webp",
+          "sha256": "15b87513e0979944ab7702ac103671ca6993e31236bda7bacb79f7908fc98d1b",
+          "bytes": 30998
+        },
+        "1344": {
+          "file": "v-14-waves.webp",
+          "sha256": "61f9823cd9c5030e571709287ffac09e43e9ce1842f01361f51b13c811114e03",
+          "bytes": 87922
+        }
+      }
+    },
+    "v-16-development": {
+      "source": "assets/Концепт-арты/V-16_Развитие_Мастерская.png",
+      "sourceSha256": "ffb1593b205d28a6b7c02865b4b4e2ab98cd8d7317af8d4c48ed24ea36cd7b6e",
+      "outputs": {
+        "900": {
+          "file": "v-16-development-900.webp",
+          "sha256": "f438cc6a42b47aff28672f757b42ba94679e8cea6976c8064cd98c008375bfcf",
+          "bytes": 17258
+        },
+        "1344": {
+          "file": "v-16-development.webp",
+          "sha256": "91617b190573771368634aef7b67609881813a996b190568a5ca8ca5119d6c2d",
+          "bytes": 29124
+        }
+      }
+    }
+  }
+}

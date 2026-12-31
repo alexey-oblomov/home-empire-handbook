@@ -5,14 +5,21 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { NAV_GROUPS, kindLabel, pageHref, type Crumb } from '../domain/navigation'
-import { PAGE_BY_ID, getQuickLinkPages, type Page } from '../domain/model'
+import { kindLabel, pageHref, type Crumb } from '../domain/navigation'
 import { formatPeople, formatUpdated, parseInline } from '../domain/text'
-import type { ContentBlock } from '../domain/model'
+import type { ContentBlock, Page } from '../domain/types'
 import { Icon } from './icons'
 
 const SCALED_WIDTH = 1440
 const SCALED_HEIGHT = 900
+const KNOWN_BLOCK_TYPES: ReadonlySet<string> = new Set([
+  'heading',
+  'paragraph',
+  'quote',
+  'list',
+  'code',
+  'table',
+])
 
 export function RichText({ text }: { text: string }): ReactNode {
   const tokens = parseInline(text)
@@ -132,7 +139,7 @@ export function BookmarkList({
 
 export interface QuickLinksProps {
   variantId: string
-  pages?: Page[]
+  pages: Page[]
   title?: string | null
   layout?: 'chips' | 'cards' | 'list' | 'grid' | 'tabs'
   className?: string
@@ -141,7 +148,7 @@ export interface QuickLinksProps {
 
 export function QuickLinks({
   variantId,
-  pages = getQuickLinkPages(),
+  pages,
   title = 'Быстрые переходы',
   layout = 'chips',
   className,
@@ -172,97 +179,6 @@ export function QuickLinks({
         ))}
       </ul>
     </section>
-  )
-}
-
-export interface NavTreeProps {
-  variantId: string
-  currentPageId: string
-  className?: string
-  childrenMode?: 'auto' | 'context' | 'hidden'
-  hrefForPage?: (pageId: string) => string
-}
-
-export function NavTree({
-  variantId,
-  currentPageId,
-  className,
-  childrenMode = 'auto',
-  hrefForPage,
-}: NavTreeProps): ReactNode {
-  const current = PAGE_BY_ID.get(currentPageId)
-  const currentId = current?.id
-  return (
-    <nav className={`nav-tree${className ? ` ${className}` : ''}`} aria-label="Разделы хэндбука">
-      {NAV_GROUPS.map((group) => (
-        <section className="nav-group" key={group.id}>
-          <h2 className="nav-group__label">
-            {group.label}
-            <span className="nav-group__count">{group.items.length}</span>
-          </h2>
-          <ul className="nav-group__list">
-            {group.items.map(({ page, children }) => {
-              const branchActive =
-                currentId === page.id ||
-                (current?.parentId != null && current.parentId === page.id)
-              return (
-                <li className="nav-item" key={page.id}>
-                  <a
-                    href={hrefForPage?.(page.id) ?? pageHref(variantId, page.id)}
-                    className={`nav-link${currentId === page.id ? ' is-active' : ''}`}
-                    aria-current={currentId === page.id ? 'page' : undefined}
-                    aria-label={`${page.code}: ${page.navTitle}`}
-                  >
-                    <span className="nav-link__code">{page.code}</span>
-                    <span className="nav-link__title">{page.navTitle}</span>
-                  </a>
-                  {children.length > 0 && childrenMode !== 'hidden' ? (
-                    childrenMode === 'context' ? (
-                      branchActive ? (
-                        <ul className="nav-children nav-children--flat">
-                          {children.map((child) => (
-                            <li key={child.id}>
-                              <a
-                                href={hrefForPage?.(child.id) ?? pageHref(variantId, child.id)}
-                                className={`nav-link nav-link--child${currentId === child.id ? ' is-active' : ''}`}
-                                aria-current={currentId === child.id ? 'page' : undefined}
-                                aria-label={`${child.code}: ${child.navTitle}`}
-                              >
-                                <span className="nav-link__code">{child.code}</span>
-                                <span className="nav-link__title">{child.navTitle}</span>
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null
-                    ) : (
-                      <details className="nav-branch" open={branchActive}>
-                        <summary>Подтома · {children.length}</summary>
-                        <ul className="nav-children">
-                          {children.map((child) => (
-                            <li key={child.id}>
-                              <a
-                                href={hrefForPage?.(child.id) ?? pageHref(variantId, child.id)}
-                                className={`nav-link nav-link--child${currentId === child.id ? ' is-active' : ''}`}
-                                aria-current={currentId === child.id ? 'page' : undefined}
-                                aria-label={`${child.code}: ${child.navTitle}`}
-                              >
-                                <span className="nav-link__code">{child.code}</span>
-                                <span className="nav-link__title">{child.navTitle}</span>
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    )
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ))}
-    </nav>
   )
 }
 
@@ -397,6 +313,14 @@ function BlockView({
   page: DocPage
   scope: string
 }): ReactNode {
+  const typeValue: unknown = (block as { type?: unknown }).type
+  if (typeof typeValue !== 'string' || !KNOWN_BLOCK_TYPES.has(typeValue)) {
+    return (
+      <p className="doc-unknown" role="note">
+        Неизвестный тип блока: {typeof typeValue === 'string' ? typeValue : 'без типа'}
+      </p>
+    )
+  }
   if (block.type === 'heading') {
     const Tag = block.level === 2 ? 'h2' : block.level === 3 ? 'h3' : 'h4'
     return (

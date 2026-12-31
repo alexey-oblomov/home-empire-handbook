@@ -10,260 +10,112 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PROJECT_ROOT, projectFile } from '../../../project-root.mjs'
+import { generateArt, verifyArt } from './lib/art.mjs'
+import { mapId, parsePeople, resolveOwner } from './lib/canon.mjs'
+import { writeDataManifest } from './lib/manifest.mjs'
+import {
+  extractContent,
+  headingOf,
+  normalizeText,
+  splitFrontmatter,
+} from './lib/markdown.mjs'
+import { projectFile, resolveProjectRoot } from './lib/project-root.mjs'
 
 const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const PROJECT_ROOT = resolveProjectRoot()
 const OUTPUT = path.join(APP_ROOT, 'src', 'data', 'canon-sample.json')
-const ART_DIR = path.join(APP_ROOT, 'public', 'art')
 const CHECK = process.argv.includes('--check')
 
 const ROLE_IDS = ['house-manager', 'CSO', 'glava-kabineta']
 const PROTOCOL_IDS = ['fire', 'guest']
-/** Служебные сокращения владельцев в паспортах томов. */
-const OWNER_ALIASES = {
-  cos: 'Глава кабинета',
-  cmo: 'Главный врач',
-  chro: 'Директор по персоналу',
-  cfo: 'Финансовый директор',
-  'intel-head': 'Руководитель разведки',
-  'pr-director': 'Директор по связям с общественностью',
-  'chief-counsel': 'Главный юрисконсульт',
-  'chief-auditor': 'Старший аудитор',
-  'upravlyayushchiy-zimney-rezidenciyey': 'Управляющий зимней резиденцией',
-  owner: 'Собственник',
-}
+
+/**
+ * @typedef {Object} CardRef
+ * @property {string} id
+ * @property {string} title
+ * @property {string} file
+ * @property {string | undefined} [owner]
+ * @property {string | undefined} [updated]
+ */
+
+/**
+ * @typedef {Object} TomeRef
+ * @property {number} tome
+ * @property {string} folder
+ * @property {string} title
+ * @property {string | undefined} [owner]
+ */
+
+/**
+ * @typedef {Object} ContentBlock
+ * @property {string} type
+ * @property {string} [text]
+ * @property {number} [level]
+ * @property {boolean} [ordered]
+ * @property {string[]} [items]
+ * @property {boolean} [truncated]
+ * @property {string[]} [head]
+ * @property {string[][]} [rows]
+ * @property {string} [language]
+ */
+
+/**
+ * @typedef {Object} PageDraft
+ * @property {string} id
+ * @property {string} kind
+ * @property {string} group
+ * @property {string | null} subgroup
+ * @property {string | null} parentId
+ * @property {string} title
+ * @property {string} navTitle
+ * @property {string} heading
+ * @property {string} code
+ * @property {number} order
+ * @property {string | null} owner
+ * @property {string | null} updated
+ * @property {number | null} people
+ * @property {string} sourcePath
+ * @property {boolean} excerpt
+ * @property {ContentBlock[]} blocks
+ */
 const ART = [
   {
     key: 'island',
     source: 'assets/Концепт-арты/H-01_Остров_общий_вид.png',
-    target: 'h-01-island.png',
+    target: 'h-01-island.webp',
     caption: 'H-01 · концепт-арт острова, не канон',
   },
   {
     key: 'residence',
     source: 'assets/Концепт-арты/H-02_Резиденция_вид_с_моря.png',
-    target: 'h-02-residence.png',
+    target: 'h-02-residence.webp',
     caption: 'H-02 · концепт-арт резиденции, не канон',
   },
 ]
 
+/** @param {string} relative @returns {string} */
 const readCanon = (relative) => fs.readFileSync(projectFile(relative, PROJECT_ROOT), 'utf8')
+/** @param {string} relative @returns {unknown} */
 const readJson = (relative) => JSON.parse(readCanon(relative).replace(/^\uFEFF/u, ''))
 
-function normalizeText(text) {
-  return text.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n')
+/**
+ * Разбор среза: тот же парсер, что у полного канона, но с лимитами
+ * прототипа — до 8 пунктов списка/строк таблицы и 2–4 разделов.
+ * @param {string} body
+ * @param {{ maxSections?: number, maxBlocks?: number }} [limits]
+ * @returns {ContentBlock[]}
+ */
+function sampleContent(body, limits = {}) {
+  return /** @type {ContentBlock[]} */ (
+    extractContent(body, { maxListItems: 8, maxTableRows: 8, ...limits })
+  )
 }
 
-function splitFrontmatter(text) {
-  const normalized = normalizeText(text)
-  const lines = normalized.split('\n')
-  const meta = {}
-  if (lines[0]?.trim() !== '---') return { meta, body: normalized }
-  const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---')
-  if (end === -1) return { meta, body: normalized }
-  for (const line of lines.slice(1, end)) {
-    const match = /^([A-Za-z0-9_]+):\s*(.*)$/u.exec(line)
-    if (!match) continue
-    const [, key, raw = ''] = match
-    if (!key) continue
-    const value = raw.trim()
-    if (!value) continue
-    meta[key] = value.replace(/^["']|["']$/gu, '')
-  }
-  return { meta, body: lines.slice(end + 1).join('\n') }
-}
-
-function headingOf(body) {
-  const match = /^#\s+(.+)$/mu.exec(body)
-  return match?.[1]?.trim() ?? null
-}
-
-/** Оставляет в тексте только то, что умеет показать прототип. */
-function cleanInline(raw) {
-  return raw
-    .replace(/<!--[\s\S]*?-->/gu, '')
-    .replace(/\[([^\]]+)\]\((?:<[^>]+>|[^)]+)\)/gu, '$1')
-    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/gu, '$2')
-    .replace(/\[\[([^\]]+)\]\]/gu, '$1')
-    .replace(/<[^>]+>/gu, '')
-    .replace(/\s+\^[A-Za-z0-9_-]+\s*$/u, '')
-    .replace(/[ \t]+/gu, ' ')
-    .trim()
-}
-
-function splitTableRow(line) {
-  const trimmed = line.trim().replace(/^\|/u, '').replace(/\|$/u, '')
-  return trimmed.split('|').map((cell) => cleanInline(cell))
-}
-
-function isTableSeparator(line) {
-  return /^\s*\|?[\s:|-]+\|?\s*$/u.test(line) && line.includes('-')
-}
-
-function parseBlocks(body, { maxItems = 8, maxTableRows = 8 } = {}) {
-  const lines = normalizeText(body)
-    .replace(/<!--[\s\S]*?-->/gu, '')
-    .split('\n')
-  const blocks = []
-  let paragraph = []
-  let list = null
-  let quote = []
-
-  const flushParagraph = () => {
-    if (paragraph.length === 0) return
-    const text = cleanInline(paragraph.join(' '))
-    if (text) blocks.push({ type: 'paragraph', text })
-    paragraph = []
-  }
-  const flushList = () => {
-    if (!list || list.items.length === 0) return
-    blocks.push({
-      type: 'list',
-      ordered: list.ordered,
-      items: list.items.slice(0, maxItems),
-      truncated: list.items.length > maxItems,
-    })
-    list = null
-  }
-  const flushQuote = () => {
-    if (quote.length === 0) return
-    const text = cleanInline(quote.join(' ').replace(/^>\s?/gmu, ''))
-    if (text) blocks.push({ type: 'quote', text })
-    quote = []
-  }
-  const flushAll = () => {
-    flushParagraph()
-    flushList()
-    flushQuote()
-  }
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index] ?? ''
-    const trimmed = line.trim()
-
-    if (!trimmed) {
-      flushAll()
-      continue
-    }
-
-    if (/^```/u.test(trimmed)) {
-      flushAll()
-      index += 1
-      while (index < lines.length && !/^```/u.test((lines[index] ?? '').trim())) index += 1
-      continue
-    }
-
-    if (/^#{2,4}\s+/u.test(trimmed)) {
-      flushAll()
-      const match = /^(#{2,4})\s+(.+)$/u.exec(trimmed)
-      const level = match?.[1]?.length ?? 2
-      const text = cleanInline(match?.[2] ?? '')
-      if (text) blocks.push({ type: 'heading', level, text })
-      continue
-    }
-
-    if (/^-{3,}\s*$/u.test(trimmed)) {
-      flushAll()
-      continue
-    }
-
-    if (trimmed.startsWith('|') && isTableSeparator(lines[index + 1] ?? '')) {
-      flushAll()
-      const head = splitTableRow(trimmed)
-      const rows = []
-      let rowIndex = index + 2
-      while (rowIndex < lines.length && (lines[rowIndex] ?? '').trim().startsWith('|')) {
-        const row = splitTableRow(lines[rowIndex] ?? '')
-        if (row.some((cell) => cell !== '')) rows.push(row)
-        rowIndex += 1
-      }
-      blocks.push({
-        type: 'table',
-        head,
-        rows: rows.slice(0, maxTableRows),
-        truncated: rows.length > maxTableRows,
-      })
-      index = rowIndex - 1
-      continue
-    }
-
-    if (trimmed.startsWith('>')) {
-      flushParagraph()
-      flushList()
-      quote.push(trimmed)
-      continue
-    }
-
-    const listMatch = /^(\s*)([-*]|\d+\.)\s+(.*)$/u.exec(line)
-    if (listMatch) {
-      flushParagraph()
-      flushQuote()
-      const ordered = /^\d+\.$/u.test(listMatch[2] ?? '')
-      if (!list || list.ordered !== ordered) {
-        flushList()
-        list = { ordered, items: [] }
-      }
-      const text = cleanInline(listMatch[3] ?? '')
-      if (text) list.items.push(text)
-      continue
-    }
-
-    flushList()
-    flushQuote()
-    if (paragraph.length > 0 && /^\*\*[^*\n]+:\*\*/u.test(trimmed)) flushParagraph()
-    paragraph.push(trimmed)
-  }
-  flushAll()
-  return blocks
-}
-
-function trimBlocks(blocks, { maxBlocks = 28 } = {}) {
-  return blocks.slice(0, maxBlocks)
-}
-
-function extractContent(body, { maxSections = 2, maxBlocks = 28 } = {}) {
-  const withoutH1 = body.replace(/^#\s+.+$/mu, '')
-  const blocks = parseBlocks(withoutH1)
-  const headings = blocks.filter((block) => block.type === 'heading')
-  if (headings.length === 0) {
-    return trimBlocks(
-      blocks.filter((block) => block.type !== 'quote'),
-      { maxBlocks },
-    )
-  }
-  const majorLevel = Math.min(...headings.map((block) => block.level))
-  const firstHeading = blocks.findIndex((block) => block.type === 'heading')
-  const before = blocks
-    .slice(0, firstHeading)
-    .filter((block) => block.type !== 'quote')
-  const selected = [...before]
-  let majorSeen = 0
-  for (let index = firstHeading; index < blocks.length; index += 1) {
-    const block = blocks[index]
-    if (!block) continue
-    if (block.type === 'heading' && block.level === majorLevel) {
-      if (majorSeen >= maxSections) break
-      majorSeen += 1
-    }
-    selected.push(block)
-  }
-  return trimBlocks(selected, { maxBlocks })
-}
-
-function resolveOwner(rawOwner, roleTitles) {
-  if (!rawOwner) return null
-  return roleTitles.get(rawOwner) ?? OWNER_ALIASES[rawOwner] ?? rawOwner
-}
-
-function parsePeople(meta) {
-  const value = Number(meta.people)
-  return Number.isFinite(value) ? value : null
-}
-
-function mapId(prefix, id) {
-  return `${prefix}-${id.toLowerCase()}`
-}
-
+/**
+ * @param {CardRef} card
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft}
+ */
 function makeRolePage(card, roleTitles) {
   const relative = card.file
   const text = readCanon(relative)
@@ -280,15 +132,20 @@ function makeRolePage(card, roleTitles) {
     heading,
     code: 'Роль',
     order: 0,
-    owner: resolveOwner(card.owner ?? meta.owner, roleTitles),
-    updated: card.updated ?? meta.updated ?? null,
+    owner: resolveOwner(card.owner ?? meta['owner'], roleTitles),
+    updated: card.updated || meta['updated'] || null,
     people: null,
     sourcePath: relative,
     excerpt: true,
-    blocks: extractContent(body, { maxSections: 3, maxBlocks: 30 }),
+    blocks: sampleContent(body, { maxSections: 3, maxBlocks: 30 }),
   }
 }
 
+/**
+ * @param {CardRef} protocol
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft}
+ */
 function makeProtocolPage(protocol, roleTitles) {
   const relative = protocol.file
   const text = readCanon(relative)
@@ -305,18 +162,24 @@ function makeProtocolPage(protocol, roleTitles) {
     heading,
     code: 'Протокол',
     order: 0,
-    owner: resolveOwner(protocol.owner ?? meta.owner, roleTitles),
-    updated: protocol.updated ?? meta.updated ?? null,
+    owner: resolveOwner(protocol.owner ?? meta['owner'], roleTitles),
+    updated: protocol.updated || meta['updated'] || null,
     people: null,
     sourcePath: relative,
     excerpt: true,
-    blocks: extractContent(body, { maxSections: 3, maxBlocks: 30 }),
+    blocks: sampleContent(body, { maxSections: 3, maxBlocks: 30 }),
   }
 }
 
+/**
+ * @param {string} relative
+ * @param {Map<string, string>} roleTitles
+ * @returns {PageDraft[]}
+ */
 function makeProcessPages(relative, roleTitles) {
   const text = normalizeText(readCanon(relative))
   const lines = text.split('\n')
+  /** @type {number[]} */
   const starts = []
   lines.forEach((line, index) => {
     if (/^##\s+/u.test(line)) starts.push(index)
@@ -347,7 +210,7 @@ function makeProcessPages(relative, roleTitles) {
       people: null,
       sourcePath: relative,
       excerpt: true,
-      blocks: extractContent(section.replace(/^##\s+.+$/mu, ''), {
+      blocks: sampleContent(section.replace(/^##\s+.+$/mu, ''), {
         maxSections: 4,
         maxBlocks: 26,
       }),
@@ -355,15 +218,23 @@ function makeProcessPages(relative, roleTitles) {
   })
 }
 
+/** @returns {{ schemaVersion: string, generatedBy: string, sample: Record<string, unknown>, art: Record<string, unknown>, pages: PageDraft[] }} */
 function build() {
-  const roleIndex = readJson('Helpers/Ролевые карточки/_index.json')
+  const roleIndex = /** @type {{ cards?: CardRef[] }} */ (
+    readJson('Helpers/Ролевые карточки/_index.json')
+  )
   const roleTitles = new Map(
     (roleIndex.cards ?? [])
       .filter((card) => typeof card.id === 'string' && typeof card.title === 'string')
       .map((card) => [card.id, card.title]),
   )
-  const protocolIndex = readJson('Helpers/Протоколы/_index.json')
-  const tomeIndex = readJson('Тома/_index.json')
+  const protocolIndex = /** @type {{ protocols?: CardRef[] }} */ (
+    readJson('Helpers/Протоколы/_index.json')
+  )
+  const tomeIndex = /** @type {{ tomes?: TomeRef[], totals?: { people?: number | null } }} */ (
+    readJson('Тома/_index.json')
+  )
+  /** @type {PageDraft[]} */
   const pages = []
 
   // Том 0. Обзор.
@@ -381,12 +252,12 @@ function build() {
       heading: headingOf(body) ?? 'Том 0. Обзор',
       code: '00',
       order: 0,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: null,
       sourcePath: relative,
       excerpt: true,
-      blocks: extractContent(body, { maxSections: 3, maxBlocks: 30 }),
+      blocks: sampleContent(body, { maxSections: 3, maxBlocks: 30 }),
     })
   }
 
@@ -406,12 +277,12 @@ function build() {
       heading: headingOf(body) ?? `Том ${tome.tome}. ${tome.title}`,
       code: number,
       order: tome.tome,
-      owner: resolveOwner(meta.owner ?? tome.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'] ?? tome.owner, roleTitles),
+      updated: meta['updated'] ?? null,
       people: parsePeople(meta),
       sourcePath: relative,
       excerpt: true,
-      blocks: extractContent(body, {
+      blocks: sampleContent(body, {
         maxSections: tome.tome === 3 ? 3 : 2,
         maxBlocks: 28,
       }),
@@ -444,12 +315,12 @@ function build() {
       heading: headingOf(body) ?? `Том ${code}. ${shortTitle}`,
       code,
       order: index + 1,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: parsePeople(meta),
       sourcePath: relative,
       excerpt: true,
-      blocks: extractContent(body, { maxSections: 2, maxBlocks: 30 }),
+      blocks: sampleContent(body, { maxSections: 2, maxBlocks: 30 }),
     })
   }
 
@@ -479,12 +350,12 @@ function build() {
       heading,
       code: 'Сценарий',
       order: 0,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: null,
       sourcePath: relative,
       excerpt: true,
-      blocks: extractContent(body, { maxSections: 2, maxBlocks: 26 }),
+      blocks: sampleContent(body, { maxSections: 2, maxBlocks: 26 }),
     })
   }
   {
@@ -501,35 +372,39 @@ function build() {
       heading: 'Глоссарий',
       code: 'Словарь',
       order: 1,
-      owner: resolveOwner(meta.owner, roleTitles),
-      updated: meta.updated ?? null,
+      owner: resolveOwner(meta['owner'], roleTitles),
+      updated: meta['updated'] ?? null,
       people: null,
       sourcePath: relative,
       excerpt: true,
-      blocks: extractContent(body, { maxSections: 2, maxBlocks: 25 }),
+      blocks: sampleContent(body, { maxSections: 2, maxBlocks: 25 }),
     })
   }
 
   pages.push(...makeProcessPages('Процессы/10_Дом.md', roleTitles))
 
+  /** @type {Record<string, number>} */
   const helperOrder = { roles: 0, protocols: 1, scenarios: 2, glossary: 3 }
   for (const page of pages) {
     if (page.group === 'helpers') {
-      page.order = helperOrder[page.subgroup] ?? 9
+      page.order = helperOrder[page.subgroup ?? ''] ?? 9
     }
   }
 
   const updates = pages
     .map((page) => page.updated)
     .filter((value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value))
-    .sort()
+    .sort((a, b) => String(a).localeCompare(String(b)))
+  /** @type {Record<string, { src: string, source: string, caption: string, width: number, height: number }>} */
   const art = {}
   for (const item of ART) {
-    if (!CHECK) {
-      fs.mkdirSync(ART_DIR, { recursive: true })
-      fs.copyFileSync(projectFile(item.source, PROJECT_ROOT), path.join(ART_DIR, item.target))
+    art[item.key] = {
+      src: `/art/${item.target}`,
+      source: item.source,
+      caption: item.caption,
+      width: 1344,
+      height: 768,
     }
-    art[item.key] = { src: `/art/${item.target}`, source: item.source, caption: item.caption }
   }
 
   return {
@@ -555,15 +430,16 @@ if (CHECK) {
     console.error('canon-sample.json устарел: запусти pnpm build:data')
     process.exit(1)
   }
-  for (const item of ART) {
-    if (!fs.existsSync(path.join(ART_DIR, item.target))) {
-      console.error(`Нет арта ${item.target}: запусти pnpm build:data`)
-      process.exit(1)
-    }
+  const artIssues = verifyArt({ appRoot: APP_ROOT, projectRoot: PROJECT_ROOT, projectFile })
+  if (artIssues.length > 0) {
+    for (const issue of artIssues) console.error(issue)
+    process.exit(1)
   }
-  console.log(`canon-sample.json актуален: ${data.pages.length} страниц, ${data.sample.volumes} томов`)
+  console.log(`canon-sample.json актуален: ${data.pages.length} страниц, ${String(data.sample['volumes'])} томов`)
 } else {
   fs.mkdirSync(path.dirname(OUTPUT), { recursive: true })
   fs.writeFileSync(OUTPUT, next, 'utf8')
-  console.log(`canon-sample.json собран: ${data.pages.length} страниц, ${data.sample.volumes} томов`)
+  generateArt({ appRoot: APP_ROOT, projectRoot: PROJECT_ROOT, projectFile })
+  writeDataManifest(APP_ROOT)
+  console.log(`canon-sample.json собран: ${data.pages.length} страниц, ${String(data.sample['volumes'])} томов`)
 }

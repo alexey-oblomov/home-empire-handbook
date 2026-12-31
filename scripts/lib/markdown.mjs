@@ -1,18 +1,53 @@
 /**
  * Общий разбор Markdown для генераторов «Хэндбука».
  *
- * Правила те же, что были в `build-full-data.mjs`: frontmatter и H1
- * отбрасываются, тело разбирается на блоки без обрезки; fenced code
+ * Правила едины для среза прототипов, полного канона и копии учений:
+ * frontmatter и H1 отбрасываются, тело разбирается на блоки; fenced code
  * сохраняется как `code`; Obsidian-вставки и ссылки остаются видимым текстом.
+ * Срез дополнительно ограничивает число разделов/блоков/строк через опции
+ * `extractContent`, но разбор текста при этом не дублируется.
  */
 
+/**
+ * @typedef {Object} Block
+ * @property {string} type
+ * @property {string} [text]
+ * @property {number} [level]
+ * @property {boolean} [ordered]
+ * @property {string[]} [items]
+ * @property {boolean} [truncated]
+ * @property {string[]} [head]
+ * @property {string[][]} [rows]
+ * @property {string} [language]
+ */
+
+/**
+ * @typedef {Object} ParseOptions
+ * @property {number} [maxListItems]
+ * @property {number} [maxTableRows]
+ * @property {boolean} [includeCode]
+ */
+
+/**
+ * @typedef {ParseOptions & { maxSections?: number, maxBlocks?: number }} ExtractOptions
+ */
+
+/**
+ * @typedef {Object} Frontmatter
+ * @property {Record<string, string>} meta
+ * @property {string} body
+ */
+
+/** @param {string} text @returns {string} */
 export function normalizeText(text) {
   return text.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n')
 }
 
+/** @param {string} text @returns {Frontmatter} */
 export function splitFrontmatter(text) {
   const normalized = normalizeText(text)
   const lines = normalized.split('\n')
+  /** @type {Record<string, string>} */
   const meta = {}
   if (lines[0]?.trim() !== '---') return { meta, body: normalized }
   const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---')
@@ -22,19 +57,20 @@ export function splitFrontmatter(text) {
     if (!match) continue
     const key = match[1]
     if (!key) continue
-    const value = match[2]?.trim() ?? ''
+    const value = /** @type {string} */ (match[2]).trim()
     if (!value) continue
     meta[key] = value.replace(/^["']|["']$/gu, '')
   }
   return { meta, body: lines.slice(end + 1).join('\n') }
 }
 
+/** @param {string} body @returns {string | null} */
 export function headingOf(body) {
   const match = /^#\s+(.+)$/mu.exec(normalizeText(body))
   return match?.[1]?.trim() ?? null
 }
 
-/** Оставляет в тексте видимую разметку, которую умеет показать сборка. */
+/** @param {string} raw @returns {string} */
 export function cleanInline(raw) {
   return raw
     .replace(/!\[\[([^\]|]+)\|([^\]]+)\]\]/gu, '$2')
@@ -49,23 +85,43 @@ export function cleanInline(raw) {
     .trim()
 }
 
+/** @param {string} line @returns {string[]} */
 export function splitTableRow(line) {
   const trimmed = line.trim().replace(/^\|/u, '').replace(/\|$/u, '')
   return trimmed.split('|').map((cell) => cleanInline(cell))
 }
 
+/** @param {string} line @returns {boolean} */
 export function isTableSeparator(line) {
   return /^\s*\|?[\s:|-]+\|?\s*$/u.test(line) && line.includes('-')
 }
 
-/** Полный парсер блоков: без обрезки, fenced code сохраняется как `code`. */
-export function parseBlocks(body) {
+/** @param {unknown} value @param {number} fallback @returns {number} */
+function limitOf(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback
+}
+
+/**
+ * Полный парсер блоков. По умолчанию ничего не обрезает; срез передаёт
+ * лимиты, чтобы получить компактные блоки с честным `truncated`.
+ * @param {string} body
+ * @param {ParseOptions} [options]
+ * @returns {Block[]}
+ */
+export function parseBlocks(body, options = {}) {
+  const maxListItems = limitOf(options.maxListItems, Number.POSITIVE_INFINITY)
+  const maxTableRows = limitOf(options.maxTableRows, Number.POSITIVE_INFINITY)
+  const includeCode = options.includeCode !== false
   const lines = normalizeText(body)
     .replace(/<!--[\s\S]*?-->/gu, '')
     .split('\n')
+  /** @type {Block[]} */
   const blocks = []
+  /** @type {string[]} */
   let paragraph = []
+  /** @type {{ ordered: boolean, items: string[] } | null} */
   let list = null
+  /** @type {string[]} */
   let quote = []
 
   const flushParagraph = () => {
@@ -76,7 +132,12 @@ export function parseBlocks(body) {
   }
   const flushList = () => {
     if (!list || list.items.length === 0) return
-    blocks.push({ type: 'list', ordered: list.ordered, items: list.items, truncated: false })
+    blocks.push({
+      type: 'list',
+      ordered: list.ordered,
+      items: list.items.slice(0, maxListItems),
+      truncated: list.items.length > maxListItems,
+    })
     list = null
   }
   const flushQuote = () => {
@@ -92,7 +153,7 @@ export function parseBlocks(body) {
         return
       }
     }
-    blocks.push(...parseBlocks(stripped.join('\n')))
+    blocks.push(...parseBlocks(stripped.join('\n'), options))
     quote = []
   }
   const flushAll = () => {
@@ -110,16 +171,16 @@ export function parseBlocks(body) {
       continue
     }
 
-    if (/^```/u.test(trimmed)) {
+    if (trimmed.startsWith('```')) {
       flushAll()
       const language = trimmed.replace(/^```/u, '').trim()
       const codeLines = []
       index += 1
-      while (index < lines.length && !/^```/u.test((lines[index] ?? '').trim())) {
+      while (index < lines.length && !(lines[index] ?? '').trim().startsWith('```')) {
         codeLines.push(lines[index] ?? '')
         index += 1
       }
-      blocks.push({ type: 'code', language, text: codeLines.join('\n') })
+      if (includeCode) blocks.push({ type: 'code', language, text: codeLines.join('\n') })
       continue
     }
 
@@ -141,6 +202,7 @@ export function parseBlocks(body) {
     if (trimmed.startsWith('|') && isTableSeparator(lines[index + 1] ?? '')) {
       flushAll()
       const head = splitTableRow(trimmed)
+      /** @type {string[][]} */
       const rows = []
       let rowIndex = index + 2
       while (rowIndex < lines.length && (lines[rowIndex] ?? '').trim().startsWith('|')) {
@@ -151,7 +213,12 @@ export function parseBlocks(body) {
         }
         rowIndex += 1
       }
-      blocks.push({ type: 'table', head, rows, truncated: false })
+      blocks.push({
+        type: 'table',
+        head,
+        rows: rows.slice(0, maxTableRows),
+        truncated: rows.length > maxTableRows,
+      })
       index = rowIndex - 1
       continue
     }
@@ -167,12 +234,12 @@ export function parseBlocks(body) {
     if (listMatch) {
       flushParagraph()
       flushQuote()
-      const ordered = /^\d+\.$/u.test(listMatch[2] ?? '')
+      const ordered = /^\d+\.$/u.test(/** @type {string} */ (listMatch[2]))
       if (!list || list.ordered !== ordered) {
         flushList()
         list = { ordered, items: [] }
       }
-      const text = cleanInline(listMatch[3] ?? '')
+      const text = cleanInline(/** @type {string} */ (listMatch[3]))
       if (text) list.items.push(text)
       continue
     }
@@ -186,8 +253,43 @@ export function parseBlocks(body) {
   return blocks
 }
 
-/** Убирает H1 (остаётся заголовком страницы) и парсит тело без обрезки. */
-export function extractContent(body) {
+/**
+ * Убирает H1 (остаётся заголовком страницы) и парсит тело.
+ *
+ * Без `maxSections`/`maxBlocks` возвращает все блоки. С ними применяет
+ * правила среза: первые `maxSections` разделов верхнего уровня, без цитат
+ * до первого заголовка, затем не более `maxBlocks` блоков.
+ * @param {string} body
+ * @param {ExtractOptions} [options]
+ * @returns {Block[]}
+ */
+export function extractContent(body, options = {}) {
+  const { maxSections, maxBlocks, ...parseOptions } = options
   const withoutH1 = normalizeText(body).replace(/^#\s+.+$/mu, '')
-  return parseBlocks(withoutH1)
+  const blocks = parseBlocks(withoutH1, parseOptions)
+  if (maxSections === undefined && maxBlocks === undefined) return blocks
+
+  /** @param {Block[]} selected @returns {Block[]} */
+  const trim = (selected) =>
+    typeof maxBlocks === 'number' ? selected.slice(0, maxBlocks) : selected
+  const headings = blocks.filter((block) => block.type === 'heading')
+  if (headings.length === 0) {
+    return trim(blocks.filter((block) => block.type !== 'quote'))
+  }
+  const majorLevel = Math.min(...headings.map((block) => block.level ?? 2))
+  const firstHeading = blocks.findIndex((block) => block.type === 'heading')
+  const before = blocks
+    .slice(0, firstHeading)
+    .filter((block) => block.type !== 'quote')
+  const selected = [...before]
+  const sectionLimit = typeof maxSections === 'number' ? maxSections : Number.POSITIVE_INFINITY
+  let majorSeen = 0
+  for (const block of blocks.slice(firstHeading)) {
+    if (block.type === 'heading' && (block.level ?? 2) === majorLevel) {
+      if (majorSeen >= sectionLimit) break
+      majorSeen += 1
+    }
+    selected.push(block)
+  }
+  return trim(selected)
 }

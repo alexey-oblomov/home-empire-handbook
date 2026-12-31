@@ -1,7 +1,5 @@
 import { findVariant } from './variants'
-import { PAGES, PAGE_BY_ID, type Page, type PageGroup, type PageKind } from './model'
-import { FULL_PAGE_BY_ID } from './full-model'
-import { UCHENS_FILE_BY_ID } from './uchens-model'
+import type { Page, PageGroup, PageKind } from './types'
 
 export const KIND_LABELS: Record<PageKind, string> = {
   overview: 'Обзор',
@@ -59,52 +57,72 @@ export type Route =
   | { screen: 'final'; pageId: string | null }
   | { screen: 'uchens'; fileId: string | null }
 
+/** Причина перехода на главную при разборе адреса. */
+export type RouteFallback = 'unknown-address' | 'unknown-variant' | null
+
+export interface RouteInfo {
+  route: Route
+  fallback: RouteFallback
+}
+
 /** Главная страница — само приложение на обзорной странице. */
 const HOME_ROUTE: Route = { screen: 'final', pageId: 'overview' }
 
-export function parseRoute(hash: string): Route {
+/**
+ * Разбирает hash без обращения к сгенерированным данным. Валидность
+ * страницы/файла проверяет экран после загрузки своего чанка; так
+ * стартовый бандл не тянет ни срез, ни полный канон, ни учения.
+ */
+export function parseRouteInfo(hash: string): RouteInfo {
   const clean = hash.replace(/^#/u, '').replace(/^\/+|\/+$/gu, '')
-  if (clean === '') return HOME_ROUTE
+  if (clean === '') return { route: HOME_ROUTE, fallback: null }
   const parts = clean.split('/')
   if (parts[0] === 'uchens') {
     const rawFileId = parts.slice(1).join('/')
-    if (!rawFileId) return { screen: 'uchens', fileId: null }
-    let fileId: string
+    if (!rawFileId) return { route: { screen: 'uchens', fileId: null }, fallback: null }
     try {
-      fileId = decodeURIComponent(rawFileId)
+      return { route: { screen: 'uchens', fileId: decodeURIComponent(rawFileId) }, fallback: null }
     } catch {
-      return { screen: 'uchens', fileId: null }
+      return { route: { screen: 'uchens', fileId: null }, fallback: null }
     }
-    return { screen: 'uchens', fileId: UCHENS_FILE_BY_ID.has(fileId) ? fileId : null }
   }
   if (parts[0] === 'final') {
     const rawPageId = parts[1]
-    if (!rawPageId) return { screen: 'final', pageId: null }
-    let pageId: string
+    if (!rawPageId) return { route: { screen: 'final', pageId: null }, fallback: null }
     try {
-      pageId = decodeURIComponent(rawPageId)
+      return { route: { screen: 'final', pageId: decodeURIComponent(rawPageId) }, fallback: null }
     } catch {
-      return { screen: 'final', pageId: null }
+      return { route: { screen: 'final', pageId: null }, fallback: null }
     }
-    return { screen: 'final', pageId: FULL_PAGE_BY_ID.has(pageId) ? pageId : null }
   }
-  if (parts[0] !== 'p' || parts.length < 2) return HOME_ROUTE
+  if (parts[0] !== 'p' || parts.length < 2) {
+    return { route: HOME_ROUTE, fallback: 'unknown-address' }
+  }
   let variantId: string
   try {
     variantId = decodeURIComponent(parts[1] ?? '')
   } catch {
-    return HOME_ROUTE
+    return { route: HOME_ROUTE, fallback: 'unknown-variant' }
   }
-  if (!findVariant(variantId)) return HOME_ROUTE
+  if (!findVariant(variantId)) {
+    return { route: HOME_ROUTE, fallback: 'unknown-variant' }
+  }
   const rawPageId = parts[2]
-  if (!rawPageId) return { screen: 'prototype', variantId, pageId: null }
-  let pageId: string
-  try {
-    pageId = decodeURIComponent(rawPageId)
-  } catch {
-    return { screen: 'prototype', variantId, pageId: null }
+  if (!rawPageId) {
+    return { route: { screen: 'prototype', variantId, pageId: null }, fallback: null }
   }
-  return { screen: 'prototype', variantId, pageId: PAGE_BY_ID.has(pageId) ? pageId : null }
+  try {
+    return {
+      route: { screen: 'prototype', variantId, pageId: decodeURIComponent(rawPageId) },
+      fallback: null,
+    }
+  } catch {
+    return { route: { screen: 'prototype', variantId, pageId: null }, fallback: null }
+  }
+}
+
+export function parseRoute(hash: string): Route {
+  return parseRouteInfo(hash).route
 }
 
 export function variantHref(variantId: string, pageId?: string | null): string {
@@ -136,12 +154,12 @@ export interface Crumb {
 }
 
 /**
- * Крошки страницы. `pagesById` позволяет искать родителя подтома в полном
- * каноне (`FULL_PAGE_BY_ID`); по умолчанию используется карта среза.
+ * Крошки страницы. `pagesById` передаётся явно: карта среза или полного
+ * канона, чтобы модуль навигации не импортировал сгенерированные данные.
  */
 export function buildBreadcrumbs(
   page: Page,
-  pagesById: ReadonlyMap<string, Page> = PAGE_BY_ID,
+  pagesById: ReadonlyMap<string, Page>,
 ): Crumb[] {
   const root: Crumb = {
     label: 'Домашняя империя',
@@ -217,7 +235,3 @@ export function buildNavGroups(pages: readonly Page[]): NavGroup[] {
     { id: 'processes', label: GROUP_LABELS.processes, items: processes },
   ]
 }
-
-export const NAV_GROUPS: NavGroup[] = buildNavGroups(PAGES)
-
-export const ALL_PAGE_IDS: ReadonlySet<string> = new Set(PAGES.map((page) => page.id))

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, test, vi } from 'vitest'
@@ -59,10 +59,10 @@ describe('итоговая сборка FinalCandidate', () => {
 
   test('hero полного канона: sec31 — резиденция, overview — остров, vol14 — волны, vol02 — КПП', () => {
     const cases: [string, string][] = [
-      ['sec31', '/art/h-02-residence.png'],
-      ['overview', '/art/h-01-island.png'],
-      ['vol14', '/art/v-14-waves.png'],
-      ['vol02', '/art/v-02-security.png'],
+      ['sec31', '/art/h-02-residence.webp'],
+      ['overview', '/art/h-01-island.webp'],
+      ['vol14', '/art/v-14-waves.webp'],
+      ['vol02', '/art/v-02-security.webp'],
     ]
     for (const [pageId, src] of cases) {
       const { view } = renderFinal(pageId)
@@ -79,14 +79,36 @@ describe('итоговая сборка FinalCandidate', () => {
     const role = renderFinal('role-house-manager')
     expect(
       role.view.container.querySelector<HTMLImageElement>('.final__hero img')?.getAttribute('src'),
-    ).toBe('/art/h-03-core.png')
+    ).toBe('/art/h-03-core.webp')
     role.view.unmount()
 
     const protocol = renderFinal('protocol-fire')
     expect(
       protocol.view.container.querySelector<HTMLImageElement>('.final__hero img')?.getAttribute('src'),
-    ).toBe('/art/v-02-security.png')
+    ).toBe('/art/v-02-security.webp')
     protocol.view.unmount()
+  })
+
+  test('hero: WebP с srcset, размерами и decoding=async; ошибка загрузки даёт fallback', () => {
+    const { view } = renderFinal('sec31')
+    const img = view.container.querySelector<HTMLImageElement>('.final__hero img')
+    expect(img).not.toBeNull()
+    if (!img) throw new Error('Нет hero-картинки')
+    expect(img.getAttribute('src')).toBe('/art/h-02-residence.webp')
+    expect(img.getAttribute('srcset')).toBe(
+      '/art/h-02-residence-900.webp 900w, /art/h-02-residence.webp 1344w',
+    )
+    expect(img.getAttribute('width')).toBe('1344')
+    expect(img.getAttribute('height')).toBe('768')
+    expect(img.getAttribute('decoding')).toBe('async')
+    expect(img.getAttribute('loading')).toBeNull()
+
+    fireEvent.error(img)
+    expect(view.container.querySelector('.final__hero img')).toBeNull()
+    expect(view.container.querySelector('.final__hero')?.className).toContain(
+      'final__hero--fallback',
+    )
+    expect(view.container.querySelector('.final__caption')).toBeNull()
   })
 
   test('hero-фолбэк: синтетический том без арта даёт плашку с кодом без img', () => {
@@ -223,24 +245,24 @@ describe('итоговая сборка FinalCandidate', () => {
 
 describe('карта hero-арта полного канона', () => {
   test('тома и подтома получают обложку своего тома', () => {
-    expect(heroArtForFull(mustGetFullPage('vol02'))?.src).toBe('/art/v-02-security.png')
-    expect(heroArtForFull(mustGetFullPage('vol14'))?.src).toBe('/art/v-14-waves.png')
-    expect(heroArtForFull(mustGetFullPage('sec21'))?.src).toBe('/art/v-02-security.png')
-    expect(heroArtForFull(mustGetFullPage('sec31'))?.src).toBe('/art/h-02-residence.png')
-    expect(heroArtForFull(mustGetFullPage('overview'))?.src).toBe('/art/h-01-island.png')
+    expect(heroArtForFull(mustGetFullPage('vol02'))?.src).toBe('/art/v-02-security.webp')
+    expect(heroArtForFull(mustGetFullPage('vol14'))?.src).toBe('/art/v-14-waves.webp')
+    expect(heroArtForFull(mustGetFullPage('sec21'))?.src).toBe('/art/v-02-security.webp')
+    expect(heroArtForFull(mustGetFullPage('sec31'))?.src).toBe('/art/h-02-residence.webp')
+    expect(heroArtForFull(mustGetFullPage('overview'))?.src).toBe('/art/h-01-island.webp')
   })
 
   test('роли, протоколы, сценарии, преемственность, справка и процессы получают арт', () => {
-    expect(heroArtForFull(mustGetFullPage('role-cso'))?.src).toBe('/art/v-02-security.png')
-    expect(heroArtForFull(mustGetFullPage('protocol-fire'))?.src).toBe('/art/v-02-security.png')
-    expect(heroArtForFull(mustGetFullPage('scenario-attack'))?.src).toBe('/art/v-13-contours.png')
-    expect(heroArtForFull(mustGetFullPage('succession-01'))?.src).toBe('/art/v-12-people.png')
-    expect(heroArtForFull(mustGetFullPage('helper-schemes'))?.src).toBe('/art/r-02-library.png')
-    expect(heroArtForFull(mustGetFullPage('process-cycle'))?.src).toBe('/art/h-04-staff.png')
+    expect(heroArtForFull(mustGetFullPage('role-cso'))?.src).toBe('/art/v-02-security.webp')
+    expect(heroArtForFull(mustGetFullPage('protocol-fire'))?.src).toBe('/art/v-02-security.webp')
+    expect(heroArtForFull(mustGetFullPage('scenario-attack'))?.src).toBe('/art/v-13-contours.webp')
+    expect(heroArtForFull(mustGetFullPage('succession-01'))?.src).toBe('/art/v-12-people.webp')
+    expect(heroArtForFull(mustGetFullPage('helper-schemes'))?.src).toBe('/art/r-02-library.webp')
+    expect(heroArtForFull(mustGetFullPage('process-cycle'))?.src).toBe('/art/h-04-staff.webp')
     expect(heroArtForFull(mustGetFullPage('process-city-canteen-breakfast'))?.src).toBe(
-      '/art/h-01-island.png',
+      '/art/h-01-island.webp',
     )
-    expect(heroArtForFull(mustGetFullPage('process-kitchen-prep'))?.src).toBe('/art/h-02-residence.png')
+    expect(heroArtForFull(mustGetFullPage('process-kitchen-prep'))?.src).toBe('/art/h-02-residence.webp')
   })
 
   test('у каждой из 234 страниц полного канона есть hero-арт; фолбэк — только синтетически', () => {
@@ -258,8 +280,8 @@ describe('карта hero-арта полного канона', () => {
         .filter((src): src is string => Boolean(src)),
     )
     expect(used.size).toBe(21)
-    expect(used.has('/art/h-03-core.png')).toBe(true)
-    expect(heroArtForFull(mustGetFullPage('role-house-manager'))?.src).toBe('/art/h-03-core.png')
+    expect(used.has('/art/h-03-core.webp')).toBe(true)
+    expect(heroArtForFull(mustGetFullPage('role-house-manager'))?.src).toBe('/art/h-03-core.webp')
   })
 })
 

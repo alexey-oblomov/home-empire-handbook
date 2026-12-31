@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import {
+  ALL_PAGE_IDS,
   DEFAULT_BOOKMARKS,
+  NAV_GROUPS,
   PAGE_BY_ID,
   PAGES,
   QUICK_LINK_IDS,
@@ -10,14 +12,13 @@ import {
   mustGetPage,
 } from '../src/domain/model'
 import {
-  ALL_PAGE_IDS,
-  NAV_GROUPS,
   buildBreadcrumbs,
   buildNavGroups,
   finalHref,
   kindLabel,
   pageHref,
   parseRoute,
+  parseRouteInfo,
   routeHash,
   uchensHref,
   variantHref,
@@ -25,6 +26,8 @@ import {
 import {
   BOOKMARKS_STORAGE_KEY,
   loadBookmarks,
+  loadBookmarksRaw,
+  parseBookmarksValue,
   saveBookmarks,
   toggleBookmark,
   type StorageLike,
@@ -32,7 +35,7 @@ import {
 import { FULL_PAGE_BY_ID, mustGetFullPage } from '../src/domain/full-model'
 import { FAMILIES, VARIANTS, findVariant, familyLabel } from '../src/domain/variants'
 import { formatPeople, formatUpdated, parseInline } from '../src/domain/text'
-import { assetUrl } from '../src/domain/assets'
+import { assetUrl, artSrcSet } from '../src/domain/assets'
 
 class MemoryStorage implements StorageLike {
   data = new Map<string, string>()
@@ -108,7 +111,7 @@ describe('демонстрационный срез канона', () => {
   })
 
   test('блоки контента имеют допустимую форму', () => {
-    const types = new Set(['heading', 'paragraph', 'list', 'table', 'quote'])
+    const types = new Set(['heading', 'paragraph', 'list', 'table', 'quote', 'code'])
     for (const page of PAGES) {
       for (const block of page.blocks) {
         expect(types.has(block.type), `${page.id}: ${block.type}`).toBe(true)
@@ -123,6 +126,10 @@ describe('демонстрационный срез канона', () => {
         if (block.type === 'list') expect(block.items.length).toBeGreaterThan(0)
         if (block.type === 'paragraph' || block.type === 'quote') {
           expect(block.text.length).toBeGreaterThan(0)
+        }
+        if (block.type === 'code') {
+          expect(typeof block.language).toBe('string')
+          expect(typeof block.text).toBe('string')
         }
       }
     }
@@ -139,10 +146,12 @@ describe('демонстрационный срез канона', () => {
   })
 
   test('арт для прототипов описан с источниками', () => {
-    expect(SAMPLE.art['island']?.src).toBe('/art/h-01-island.png')
-    expect(SAMPLE.art['residence']?.src).toBe('/art/h-02-residence.png')
+    expect(SAMPLE.art['island']?.src).toBe('/art/h-01-island.webp')
+    expect(SAMPLE.art['residence']?.src).toBe('/art/h-02-residence.webp')
     expect(SAMPLE.art['island']?.caption).toContain('не канон')
     expect(SAMPLE.art['residence']?.source).toContain('assets/')
+    expect(SAMPLE.art['island']?.width).toBe(1344)
+    expect(SAMPLE.art['island']?.height).toBe(768)
   })
 })
 
@@ -183,7 +192,7 @@ describe('навигация по канону', () => {
   })
 
   test('крошки обзора: корень и текущая страница', () => {
-    const crumbs = buildBreadcrumbs(mustGetPage('overview'))
+    const crumbs = buildBreadcrumbs(mustGetPage('overview'), PAGE_BY_ID)
     expect(crumbs).toEqual([
       { label: 'Домашняя империя', pageId: null },
       { label: 'Обзор', pageId: null },
@@ -191,7 +200,7 @@ describe('навигация по канону', () => {
   })
 
   test('крошки подтома ведут через том-родитель', () => {
-    const crumbs = buildBreadcrumbs(mustGetPage('sec31'))
+    const crumbs = buildBreadcrumbs(mustGetPage('sec31'), PAGE_BY_ID)
     expect(crumbs.map((crumb) => crumb.label)).toEqual([
       'Домашняя империя',
       'Тома',
@@ -203,18 +212,18 @@ describe('навигация по канону', () => {
   })
 
   test('крошки тома, роли и процесса', () => {
-    expect(buildBreadcrumbs(mustGetPage('vol14')).map((crumb) => crumb.label)).toEqual([
+    expect(buildBreadcrumbs(mustGetPage('vol14'), PAGE_BY_ID).map((crumb) => crumb.label)).toEqual([
       'Домашняя империя',
       'Тома',
       'Том 14. Волны найма',
     ])
-    expect(buildBreadcrumbs(mustGetPage('role-house-manager')).map((crumb) => crumb.label)).toEqual([
+    expect(buildBreadcrumbs(mustGetPage('role-house-manager'), PAGE_BY_ID).map((crumb) => crumb.label)).toEqual([
       'Домашняя империя',
       'Справочники',
       'Ролевые карточки',
       'Домоправитель',
     ])
-    expect(buildBreadcrumbs(mustGetPage('process-kitchen-prep')).map((crumb) => crumb.label)).toEqual([
+    expect(buildBreadcrumbs(mustGetPage('process-kitchen-prep'), PAGE_BY_ID).map((crumb) => crumb.label)).toEqual([
       'Домашняя империя',
       'Процессы',
       'Подготовка кухни к завтраку',
@@ -252,14 +261,20 @@ describe('маршруты приложения и сохранённой лаб
     expect(parseRoute('#/p/07/нет-страницы')).toEqual({
       screen: 'prototype',
       variantId: '07',
-      pageId: null,
+      pageId: 'нет-страницы',
     })
   })
 
-  test('неизвестный адрес и неизвестный вариант открывают главную', () => {
+  test('неизвестный адрес и неизвестный вариант открывают главную с пометкой фолбэка', () => {
     expect(parseRoute('#/p/99/sec31')).toEqual({ screen: 'final', pageId: 'overview' })
     expect(parseRoute('#/что-то')).toEqual({ screen: 'final', pageId: 'overview' })
-    expect(parseRoute('#/final/нет-страницы')).toEqual({ screen: 'final', pageId: null })
+    expect(parseRoute('#/final/нет-страницы')).toEqual({
+      screen: 'final',
+      pageId: 'нет-страницы',
+    })
+    expect(parseRouteInfo('#/p/99/sec31').fallback).toBe('unknown-variant')
+    expect(parseRouteInfo('#/что-то').fallback).toBe('unknown-address')
+    expect(parseRouteInfo('#/final/нет-страницы').fallback).toBeNull()
   })
 
   test('битый процент в адресе не роняет разбор', () => {
@@ -286,7 +301,10 @@ describe('маршрут итоговой сборки', () => {
   test('разбор адресов #/final', () => {
     expect(parseRoute('#/final')).toEqual({ screen: 'final', pageId: null })
     expect(parseRoute('#/final/sec31')).toEqual({ screen: 'final', pageId: 'sec31' })
-    expect(parseRoute('#/final/нет-страницы')).toEqual({ screen: 'final', pageId: null })
+    expect(parseRoute('#/final/нет-страницы')).toEqual({
+      screen: 'final',
+      pageId: 'нет-страницы',
+    })
     expect(parseRoute('#/final/sec31/extra')).toEqual({ screen: 'final', pageId: 'sec31' })
     expect(parseRoute('#/final/%zz')).toEqual({ screen: 'final', pageId: null })
     expect(parseRoute('#/final/%')).toEqual({ screen: 'final', pageId: null })
@@ -317,7 +335,10 @@ describe('маршрут раздела «Учения»', () => {
     expect(parseRoute('#/uchens/README.md')).toEqual({ screen: 'uchens', fileId: 'README.md' })
     expect(parseRoute(`#/uchens/${encoded}`)).toEqual({ screen: 'uchens', fileId: nested })
     expect(parseRoute(`#/uchens/${nested}`)).toEqual({ screen: 'uchens', fileId: nested })
-    expect(parseRoute('#/uchens/нет-файла.md')).toEqual({ screen: 'uchens', fileId: null })
+    expect(parseRoute('#/uchens/нет-файла.md')).toEqual({
+      screen: 'uchens',
+      fileId: 'нет-файла.md',
+    })
     expect(parseRoute('#/uchens/%zz')).toEqual({ screen: 'uchens', fileId: null })
     expect(parseRoute('#/uchens/%')).toEqual({ screen: 'uchens', fileId: null })
   })
@@ -340,9 +361,9 @@ describe('маршрут раздела «Учения»', () => {
   test('адреса с путём в процентах не ломают разбор', () => {
     expect(parseRoute(`#/uchens/${encoded}/extra`)).toEqual({
       screen: 'uchens',
-      fileId: null,
+      fileId: `${nested}/extra`,
     })
-    expect(parseRoute('#/uchens/%2F')).toEqual({ screen: 'uchens', fileId: null })
+    expect(parseRoute('#/uchens/%2F')).toEqual({ screen: 'uchens', fileId: '/' })
   })
 })
 
@@ -359,9 +380,15 @@ describe('маршрут полного канона', () => {
     expect(parseRoute('#/final/process-model')).toEqual({ screen: 'final', pageId: 'process-model' })
   })
 
-  test('#/final с неизвестным id даёт null', () => {
-    expect(parseRoute('#/final/нет-такой-страницы')).toEqual({ screen: 'final', pageId: null })
-    expect(parseRoute('#/final/process-house-kitchen-prep')).toEqual({ screen: 'final', pageId: null })
+  test('#/final с неизвестным id передаёт его экрану как есть', () => {
+    expect(parseRoute('#/final/нет-такой-страницы')).toEqual({
+      screen: 'final',
+      pageId: 'нет-такой-страницы',
+    })
+    expect(parseRoute('#/final/process-house-kitchen-prep')).toEqual({
+      screen: 'final',
+      pageId: 'process-house-kitchen-prep',
+    })
     expect(parseRoute('#/final/%zz')).toEqual({ screen: 'final', pageId: null })
   })
 
@@ -432,10 +459,10 @@ describe('крошки полного канона', () => {
 
   test('крошки прежних страниц среза не изменились с полной картой', () => {
     expect(buildBreadcrumbs(mustGetFullPage('sec31'), FULL_PAGE_BY_ID)).toEqual(
-      buildBreadcrumbs(mustGetPage('sec31')),
+      buildBreadcrumbs(mustGetPage('sec31'), PAGE_BY_ID),
     )
     expect(buildBreadcrumbs(mustGetFullPage('role-house-manager'), FULL_PAGE_BY_ID)).toEqual(
-      buildBreadcrumbs(mustGetPage('role-house-manager')),
+      buildBreadcrumbs(mustGetPage('role-house-manager'), PAGE_BY_ID),
     )
   })
 })
@@ -522,6 +549,17 @@ describe('закладки', () => {
     expect(saveBookmarks(throwing, ['a'])).toBe(false)
     expect(saveBookmarks(null, ['a'])).toBe(false)
   })
+
+  test('сырое чтение и parseBookmarksValue сохраняют неизвестные id до проверки экраном', () => {
+    expect(parseBookmarksValue(null)).toBeNull()
+    expect(parseBookmarksValue('{oops')).toBeNull()
+    expect(parseBookmarksValue('[1, "a", "a"]')).toEqual(['a'])
+    const storage = new MemoryStorage()
+    expect(loadBookmarksRaw(storage, ['default'])).toEqual(['default'])
+    storage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(['unknown', 'sec21']))
+    expect(loadBookmarksRaw(storage, ['default'])).toEqual(['unknown', 'sec21'])
+    expect(loadBookmarksRaw(null, ['default'])).toEqual(['default'])
+  })
 })
 
 describe('метаданные вариантов', () => {
@@ -554,16 +592,29 @@ describe('метаданные вариантов', () => {
 
 describe('путь к публичным ассетам', () => {
   test('assetUrl учитывает подпапку GitHub Pages и не ломает корень', () => {
-    expect(assetUrl('/art/h-01-island.png')).toBe('/art/h-01-island.png')
-    expect(assetUrl('/art/h-01-island.png', '/home-empire-handbook/')).toBe(
-      '/home-empire-handbook/art/h-01-island.png',
+    expect(assetUrl('/art/h-01-island.webp')).toBe('/art/h-01-island.webp')
+    expect(assetUrl('/art/h-01-island.webp', '/home-empire-handbook/')).toBe(
+      '/home-empire-handbook/art/h-01-island.webp',
     )
-    expect(assetUrl('/art/h-01-island.png', '/home-empire-handbook')).toBe(
-      '/home-empire-handbook/art/h-01-island.png',
+    expect(assetUrl('/art/h-01-island.webp', '/home-empire-handbook')).toBe(
+      '/home-empire-handbook/art/h-01-island.webp',
     )
-    expect(assetUrl('art/h-01-island.png', '/home-empire-handbook/')).toBe(
-      'art/h-01-island.png',
+    expect(assetUrl('art/h-01-island.webp', '/home-empire-handbook/')).toBe(
+      'art/h-01-island.webp',
     )
-    expect(assetUrl('/art/h-01-island.png', '')).toBe('/art/h-01-island.png')
+    expect(assetUrl('/art/h-01-island.webp', '')).toBe('/art/h-01-island.webp')
+  })
+
+  test('artSrcSet добавляет уменьшенный вариант 900w и не трогает не-WebP', () => {
+    expect(artSrcSet('/art/h-01-island.webp')).toBe(
+      '/art/h-01-island-900.webp 900w, /art/h-01-island.webp 1344w',
+    )
+    expect(artSrcSet('/art/h-01-island.webp', '/home-empire-handbook/')).toBe(
+      '/home-empire-handbook/art/h-01-island-900.webp 900w, /home-empire-handbook/art/h-01-island.webp 1344w',
+    )
+    expect(artSrcSet('/art/h-01-island.png')).toBeUndefined()
+    expect(artSrcSet('art/h-01-island.webp')).toBe(
+      'art/h-01-island-900.webp 900w, art/h-01-island.webp 1344w',
+    )
   })
 })
