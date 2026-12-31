@@ -38,3 +38,44 @@ export const CSP_META_CONTENT = [
 export function cspMetaTag(): string {
   return `<meta http-equiv="Content-Security-Policy" content="${CSP_META_CONTENT}" />`
 }
+
+/**
+ * Вставляет теги первыми в `<head>`, чтобы meta-CSP действовала на все
+ * последующие script/link и не зависела от порядка, который добавляет Vite.
+ */
+export function injectHeadTags(html: string, tags: readonly string[]): string {
+  const match = /<head\b[^>]*>/iu.exec(html)
+  if (!match) return html
+  const insertion = tags.filter((tag) => tag.length > 0).join('\n    ')
+  if (!insertion) return html
+  const at = match.index + match[0].length
+  return `${html.slice(0, at)}\n    ${insertion}${html.slice(at)}`
+}
+
+/**
+ * Ищет в бандле файл динамического чанка, экспортирующий указанный модуль.
+ * Используется для modulepreload домашнего чанка `FinalLab`.
+ */
+export function findDynamicChunkFile(
+  bundle: Record<string, unknown> | undefined,
+  moduleSuffix: string,
+): string | null {
+  if (!bundle) return null
+  const normalized = moduleSuffix.replace(/\\/gu, '/')
+  for (const output of Object.values(bundle)) {
+    if (typeof output !== 'object' || output === null) continue
+    const chunk = output as {
+      type?: unknown
+      fileName?: unknown
+      facadeModuleId?: unknown
+    }
+    if (chunk.type !== 'chunk' || typeof chunk.fileName !== 'string') continue
+    if (
+      typeof chunk.facadeModuleId === 'string' &&
+      chunk.facadeModuleId.replace(/\\/gu, '/').endsWith(normalized)
+    ) {
+      return chunk.fileName
+    }
+  }
+  return null
+}

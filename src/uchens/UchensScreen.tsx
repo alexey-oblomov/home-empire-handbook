@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Breadcrumbs, DocBody, LocalToc } from '../components/shared'
 import { Icon } from '../components/icons'
+import { ScreenStatus, useScreenFocus } from '../components/screen-shell'
 import { useDetailsState } from '../components/use-details-state'
 import { uchensHref, type Crumb } from '../domain/navigation'
 import { formatBytes } from '../domain/text'
@@ -174,7 +175,9 @@ function UchensSearchResults({
   const results = searchUchensFiles(UCHENS_FILES, query)
   return (
     <div className="uc-search" role="region" aria-label="Результаты поиска">
-      <p className="uc-search__count">Найдено: {results.length}</p>
+      <p className="uc-search__count" role="status" aria-live="polite" aria-atomic="true">
+        Найдено: {results.length}
+      </p>
       {results.length === 0 ? (
         <p className="uc-search__empty">Ничего не найдено по «{query}».</p>
       ) : (
@@ -221,15 +224,18 @@ function crumbsFor(file: UchensFile): Crumb[] {
  * чтение выбранного файла в той же ночной вёрстке, что и итоговая сборка.
  * Данные — производная копия, оригиналы остаются в Obsidian.
  */
-export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
+export interface UchensScreenProps {
+  fileId: string | null
+}
+
+export function UchensScreen({ fileId }: UchensScreenProps): ReactNode {
   const requestedFile = getUchensFile(fileId)
   const file = requestedFile ?? UCHENS_DEFAULT_FILE
   const [query, setQuery] = useState('')
   const trimmed = query.trim()
   const scrollRef = useRef<HTMLDivElement | null>(null)
-  const headingRef = useRef<HTMLHeadingElement | null>(null)
-  const previousFileId = useRef(file.id)
-  const [announcement, setAnnouncement] = useState('')
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const announcement = useScreenFocus(file.id, file.heading, 'Открыт файл', stageRef)
 
   useEffect(() => {
     document.title = `${file.label} · Учения · Хэндбук`
@@ -250,18 +256,11 @@ export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
   useEffect(() => {
     const element = scrollRef.current
     if (element) element.scrollTop = 0
-    if (previousFileId.current !== file.id) {
-      previousFileId.current = file.id
-      setAnnouncement(`Открыт файл: ${file.heading}`)
-      headingRef.current?.focus()
-    }
-  }, [file.id, file.heading])
+  }, [file.id])
 
   return (
     <div className="lab final-lab uc-lab">
-      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-        {announcement}
-      </div>
+      <ScreenStatus message={announcement} />
       <header className="labbar final-labbar">
         <a className="labbar__back" href="#/">
           <Icon name="arrowLeft" size={14} />
@@ -274,7 +273,7 @@ export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
           <a href="#/">Хэндбук</a>
         </nav>
       </header>
-      <div className="lab__stage">
+      <div className="lab__stage" ref={stageRef}>
         <div className="final uc" data-screen="uchens">
           <aside className="final__side uc-side" data-part="sidebar">
             <a className="final__brand" href={uchensHref()}>
@@ -302,11 +301,10 @@ export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
               Файлов: <strong>{UCHENS.uchens.files}</strong> · MD {UCHENS.uchens.markdown} · JSON{' '}
               {UCHENS.uchens.json} · скриптов {UCHENS.uchens.mjs}
             </p>
-            {trimmed ? (
-              <UchensSearchResults query={trimmed} currentFileId={file.id} />
-            ) : (
+            <div hidden={Boolean(trimmed)}>
               <UchensNavTree currentFileId={file.id} />
-            )}
+            </div>
+            {trimmed ? <UchensSearchResults query={trimmed} currentFileId={file.id} /> : null}
           </aside>
 
           <main className="final__main" data-part="content">
@@ -325,7 +323,7 @@ export function UchensScreen({ fileId }: { fileId: string | null }): ReactNode {
                   <p className="final__eyebrow">
                     Учения · {UCHENS_KIND_LABELS[file.kind]}
                   </p>
-                  <h1 ref={headingRef} tabIndex={-1} data-page-heading="">
+                  <h1 tabIndex={-1} data-page-heading="">
                     {file.heading}
                   </h1>
                   <p className="final__hero-meta">

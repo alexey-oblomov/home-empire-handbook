@@ -25,7 +25,6 @@ import {
 } from '../src/domain/navigation'
 import {
   BOOKMARKS_STORAGE_KEY,
-  loadBookmarks,
   loadBookmarksRaw,
   parseBookmarksValue,
   saveBookmarks,
@@ -143,6 +142,19 @@ describe('демонстрационный срез канона', () => {
     expect(getBookmarkedPages([...DEFAULT_BOOKMARKS, 'нет-такой'])).toHaveLength(
       DEFAULT_BOOKMARKS.length,
     )
+  })
+
+  test('численность томов среза из агрегата индекса и совпадает с полным каноном', () => {
+    const volumes = PAGES.filter((page) => page.kind === 'volume')
+    expect(volumes).toHaveLength(16)
+    for (const volume of volumes) {
+      expect(volume.people, volume.id).toBe(mustGetFullPage(volume.id).people)
+    }
+    expect(volumes.reduce((sum, volume) => sum + (volume.people ?? 0), 0)).toBe(3295)
+    expect(SAMPLE.sample.peopleTotal).toBe(3295)
+    expect(mustGetPage('vol02').people).toBe(190)
+    expect(mustGetPage('vol05').people).toBe(1117)
+    expect(mustGetPage('vol03').people).toBe(123)
   })
 
   test('арт для прототипов описан с источниками', () => {
@@ -502,44 +514,40 @@ describe('закладки', () => {
     expect(toggleBookmark(['sec31', 'vol14'], 'sec31')).toEqual(['vol14'])
   })
 
-  test('без сохранённого значения возвращаются валидные значения по умолчанию', () => {
-    const storage = new MemoryStorage()
-    expect(loadBookmarks(storage, new Set(['a', 'b']), ['a', 'x', 'a', 'b'])).toEqual(['a', 'b'])
-  })
-
   test('пустой сохранённый список — это намеренное пустое состояние', () => {
     const storage = new MemoryStorage()
     storage.setItem(BOOKMARKS_STORAGE_KEY, '[]')
-    expect(loadBookmarks(storage, new Set(['a', 'b']), ['a'])).toEqual([])
+    expect(loadBookmarksRaw(storage, ['default'])).toEqual([])
   })
 
-  test('неизвестные id отбрасываются, дубли схлопываются', () => {
+  test('невалидные элементы игнорируются, дубли схлопываются', () => {
     const storage = new MemoryStorage()
     storage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(['a', 'x', 'a', 'b', 42, null]))
-    expect(loadBookmarks(storage, new Set(['a', 'b']), ['a'])).toEqual(['a', 'b'])
+    expect(loadBookmarksRaw(storage, ['default'])).toEqual(['a', 'x', 'b'])
+    expect(parseBookmarksValue('["a", "x", "a", "b", 42, null]')).toEqual(['a', 'x', 'b'])
   })
 
   test('испорченное, не-массив и недоступное хранилище не роняют приложение', () => {
     const malformed = new MemoryStorage()
     malformed.setItem(BOOKMARKS_STORAGE_KEY, '{oops')
-    expect(loadBookmarks(malformed, new Set(['a']), ['a'])).toEqual(['a'])
+    expect(loadBookmarksRaw(malformed, ['default'])).toEqual(['default'])
     const nonArray = new MemoryStorage()
     nonArray.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify({ a: true }))
-    expect(loadBookmarks(nonArray, new Set(['a']), ['a'])).toEqual(['a'])
+    expect(loadBookmarksRaw(nonArray, ['default'])).toEqual(['default'])
     const throwing: StorageLike = {
       getItem: () => {
         throw new Error('недоступно')
       },
       setItem: () => undefined,
     }
-    expect(loadBookmarks(throwing, new Set(['a']), ['a'])).toEqual(['a'])
-    expect(loadBookmarks(null, new Set(['a']), ['a'])).toEqual(['a'])
+    expect(loadBookmarksRaw(throwing, ['default'])).toEqual(['default'])
+    expect(loadBookmarksRaw(null, ['default'])).toEqual(['default'])
   })
 
   test('сохранение возвращает false при ошибке и true при успехе', () => {
     const storage = new MemoryStorage()
     expect(saveBookmarks(storage, ['a', 'b'])).toBe(true)
-    expect(loadBookmarks(storage, new Set(['a', 'b']), [])).toEqual(['a', 'b'])
+    expect(storage.getItem(BOOKMARKS_STORAGE_KEY)).toBe('["a","b"]')
     const throwing: StorageLike = {
       getItem: () => null,
       setItem: () => {

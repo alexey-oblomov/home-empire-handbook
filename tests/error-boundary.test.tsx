@@ -44,6 +44,35 @@ describe('граница ошибок публичного сайта', () => {
     consoleError.mockRestore()
   })
 
+  test('ошибка ленивого чанка: понятный текст, retry скрыт без onRetry, с onRetry вызывает пересоздание', async () => {
+    const user = userEvent.setup()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const chunkError = new Error('Failed to fetch dynamically imported module: /assets/FinalLab.js')
+    function BrokenChunk(): never {
+      throw chunkError
+    }
+    const view = render(
+      <ErrorBoundary>
+        <BrokenChunk />
+      </ErrorBoundary>,
+    )
+    expect(screen.getByRole('alert').textContent).toContain('Не удалось загрузить раздел')
+    expect(screen.getByRole('alert').textContent).toContain('Failed to fetch')
+    expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Перезагрузить страницу' })).toBeInTheDocument()
+    view.unmount()
+
+    const onRetry = vi.fn()
+    render(
+      <ErrorBoundary onRetry={onRetry}>
+        <BrokenChunk />
+      </ErrorBoundary>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Повторить' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    consoleError.mockRestore()
+  })
+
   test('«Перезагрузить страницу» вызывает перезагрузку, а resetKey сбрасывает ошибку', async () => {
     const user = userEvent.setup()
     const reload = vi.fn()

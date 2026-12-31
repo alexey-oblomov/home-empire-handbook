@@ -1,17 +1,9 @@
-import {
-  Fragment,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react'
+import { Fragment, useRef, type ReactNode } from 'react'
 import { kindLabel, pageHref, type Crumb } from '../domain/navigation'
 import { formatPeople, formatUpdated, parseInline } from '../domain/text'
 import type { ContentBlock, Page } from '../domain/types'
 import { Icon } from './icons'
 
-const SCALED_WIDTH = 1440
-const SCALED_HEIGHT = 900
 const KNOWN_BLOCK_TYPES: ReadonlySet<string> = new Set([
   'heading',
   'paragraph',
@@ -94,6 +86,20 @@ export function BookmarkList({
   empty = 'Пока пусто. Отметь страницу звездой.',
   hrefForPage,
 }: BookmarkListProps): ReactNode {
+  const listRef = useRef<HTMLUListElement | null>(null)
+  const headingRef = useRef<HTMLHeadingElement | null>(null)
+  const removeWithFocus = (pageId: string, index: number): void => {
+    onToggle(pageId)
+    window.setTimeout(() => {
+      const links = listRef.current?.querySelectorAll<HTMLElement>('.bookmarks__link')
+      if (links && links.length > 0) {
+        const target = links[Math.min(index, links.length - 1)]
+        target?.focus()
+      } else {
+        headingRef.current?.focus()
+      }
+    }, 0)
+  }
   return (
     <section
       className={`bookmarks bookmarks--${layout}${className ? ` ${className}` : ''}`}
@@ -101,14 +107,16 @@ export function BookmarkList({
       aria-label={title}
     >
       <header className="bookmarks__head">
-        <h2>{title}</h2>
+        <h2 tabIndex={-1} ref={headingRef}>
+          {title}
+        </h2>
         <span className="bookmarks__count">{pages.length}</span>
       </header>
       {pages.length === 0 ? (
         <p className="bookmarks__empty">{empty}</p>
       ) : (
-        <ul className="bookmarks__list">
-          {pages.map((page) => (
+        <ul className="bookmarks__list" ref={listRef}>
+          {pages.map((page, index) => (
             <li className="bookmarks__item" key={page.id}>
               <a
                 className="bookmarks__link"
@@ -125,7 +133,7 @@ export function BookmarkList({
                 type="button"
                 className="bookmarks__remove"
                 aria-label={`Убрать «${page.navTitle}» из закладок`}
-                onClick={() => onToggle(page.id)}
+                onClick={() => removeWithFocus(page.id, index)}
               >
                 <Icon name="close" size={12} />
               </button>
@@ -314,6 +322,13 @@ function BlockView({
   scope: string
 }): ReactNode {
   const typeValue: unknown = (block as { type?: unknown }).type
+  if (block.type === 'unknown') {
+    return (
+      <p className="doc-unknown" role="note">
+        Неизвестный тип блока: {block.originalType}
+      </p>
+    )
+  }
   if (typeof typeValue !== 'string' || !KNOWN_BLOCK_TYPES.has(typeValue)) {
     return (
       <p className="doc-unknown" role="note">
@@ -441,41 +456,3 @@ export function PageMeta({ page }: { page: Page }): ReactNode {
     </dl>
   )
 }
-
-/** Миниатюра настоящего варианта: 1440×900, вписанная в карточку галереи. */
-export function ScaledFrame({ children }: { children: ReactNode }): ReactNode {
-  const ref = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(0)
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const update = () => {
-      const width = element.getBoundingClientRect().width
-      if (width > 0) setScale(width / SCALED_WIDTH)
-    }
-    update()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  return (
-    <div className="scaled-frame" ref={ref}>
-      <div
-        className="scaled-frame__canvas"
-        style={{
-          width: SCALED_WIDTH,
-          height: SCALED_HEIGHT,
-          transform: `scale(${scale})`,
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  )
-}
-
-

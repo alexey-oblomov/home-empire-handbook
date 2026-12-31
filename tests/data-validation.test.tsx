@@ -41,12 +41,13 @@ describe('runtime-валидация сгенерированных JSON', () =>
     expect(() => parseUchensData(uchens)).toThrow(/счётчик/u)
   })
 
-  test('неизвестный тип блока, битая таблица и неизвестный вид страницы отклоняются', () => {
+  test('неизвестный тип блока превращается в заметку, битая таблица и вид страницы отклоняются', () => {
     const sample = clone(SAMPLE)
     const page = sample.pages[0]
     if (!page) throw new Error('Нет страницы')
-    page.blocks = [{ type: 'mystery' } as unknown as ContentBlock]
-    expect(() => parseCanonSample(sample)).toThrow(/неизвестный тип блока/u)
+    page.blocks = [{ type: 'mystery', payload: 1 } as unknown as ContentBlock]
+    const parsed = parseCanonSample(sample)
+    expect(parsed.pages[0]?.blocks[0]).toEqual({ type: 'unknown', originalType: 'mystery' })
 
     const badTable = clone(FULL)
     const tablePage = badTable.pages.find((item) =>
@@ -72,16 +73,61 @@ describe('runtime-валидация сгенерированных JSON', () =>
     if (excerpt.files[0]) excerpt.files[0].excerpt = true as never
     expect(() => parseUchensData(excerpt)).toThrow(/excerpt/u)
   })
+
+  test('корпусные инварианты: дубли id, счётчики, parentId и excerpt', () => {
+    const sampleDuplicate = clone(SAMPLE)
+    if (!sampleDuplicate.pages[0]) throw new Error('Нет страницы')
+    sampleDuplicate.pages.push(clone(sampleDuplicate.pages[0]))
+    expect(() => parseCanonSample(sampleDuplicate)).toThrow(/дубликат id/u)
+
+    const sampleVolumes = clone(SAMPLE)
+    sampleVolumes.sample.volumes = 999
+    expect(() => parseCanonSample(sampleVolumes)).toThrow(/volumes/u)
+
+    const sampleExcerpt = clone(SAMPLE)
+    if (sampleExcerpt.pages[0]) sampleExcerpt.pages[0].excerpt = false
+    expect(() => parseCanonSample(sampleExcerpt)).toThrow(/excerpt/u)
+
+    const sampleSum = clone(SAMPLE)
+    const volume = sampleSum.pages.find((item) => item.kind === 'volume')
+    if (!volume) throw new Error('Нет тома')
+    volume.people = 0
+    expect(() => parseCanonSample(sampleSum)).toThrow(/peopleTotal|сумма/u)
+
+    const fullCount = clone(FULL)
+    fullCount.full.volumes = 999
+    expect(() => parseCanonFull(fullCount)).toThrow(/volumes/u)
+
+    const fullExcerpt = clone(FULL)
+    if (fullExcerpt.pages[0]) fullExcerpt.pages[0].excerpt = true
+    expect(() => parseCanonFull(fullExcerpt)).toThrow(/excerpt/u)
+
+    const fullParent = clone(FULL)
+    const section = fullParent.pages.find((item) => item.kind === 'section')
+    if (!section) throw new Error('Нет подтома')
+    section.parentId = 'нет-родителя'
+    expect(() => parseCanonFull(fullParent)).toThrow(/родитель/u)
+
+    const fullDuplicate = clone(FULL)
+    if (fullDuplicate.pages[0]) fullDuplicate.pages.push(clone(fullDuplicate.pages[0]))
+    expect(() => parseCanonFull(fullDuplicate)).toThrow(/дубликат id/u)
+
+    const uchensCount = clone(UCHENS)
+    uchensCount.uchens.markdown = 999
+    expect(() => parseUchensData(uchensCount)).toThrow(/markdown/u)
+
+    const uchensDuplicate = clone(UCHENS)
+    if (uchensDuplicate.files[0]) uchensDuplicate.files.push(clone(uchensDuplicate.files[0]))
+    expect(() => parseUchensData(uchensDuplicate)).toThrow(/дубликат id/u)
+  })
 })
 
 describe('BlockView и неизвестный тип блока', () => {
-  test('неизвестный блок показывает заметку, а не падает как таблица', () => {
-    const base = SAMPLE.pages[0]
-    if (!base) throw new Error('Нет страницы')
-    const page: Page = {
-      ...base,
-      blocks: [{ type: 'mystery', payload: 1 } as unknown as ContentBlock],
-    }
+  test('неизвестный блок проходит парсер и показывает заметку, а не падает как таблица', () => {
+    const sample = clone(SAMPLE)
+    if (!sample.pages[0]) throw new Error('Нет страницы')
+    sample.pages[0].blocks = [{ type: 'mystery', payload: 1 } as unknown as ContentBlock]
+    const page: Page = parseCanonSample(sample).pages[0] as Page
     const view = render(<DocBody page={page} scope="test-unknown" />)
     const note = view.container.querySelector('.doc-unknown')
     expect(note?.getAttribute('role')).toBe('note')

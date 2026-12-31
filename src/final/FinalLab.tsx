@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { ScreenStatus, useScreenFocus } from '../components/screen-shell'
 import { finalHref, buildBreadcrumbs, uchensHref } from '../domain/navigation'
 import {
   FULL_ALL_PAGE_IDS,
@@ -27,8 +28,7 @@ export function FinalLab({
   const requested = getFullPage(pageId)
   const page = requested ?? mustGetFullPage(FINAL_DEFAULT_PAGE_ID)
   const stageRef = useRef<HTMLDivElement | null>(null)
-  const previousPageId = useRef(page.id)
-  const [announcement, setAnnouncement] = useState('')
+  const announcement = useScreenFocus(page.id, page.heading, 'Открыт раздел', stageRef)
 
   useEffect(() => {
     document.title = `${page.navTitle} · Хэндбук`
@@ -55,20 +55,9 @@ export function FinalLab({
     if (onPruneBookmarks) onPruneBookmarks(FULL_ALL_PAGE_IDS)
   }, [onPruneBookmarks])
 
-  useEffect(() => {
-    if (previousPageId.current !== page.id) {
-      previousPageId.current = page.id
-      setAnnouncement(`Открыт раздел: ${page.heading}`)
-      const heading = stageRef.current?.querySelector<HTMLElement>('h1')
-      heading?.focus()
-    }
-  }, [page.id, page.heading])
-
   return (
     <div className="lab final-lab">
-      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-        {announcement}
-      </div>
+      <ScreenStatus message={announcement} />
       <header className="labbar final-labbar">
         <span className="labbar__page">{page.navTitle}</span>
         <nav className="labbar__final-nav" aria-label="Разделы хэндбука">

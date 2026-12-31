@@ -2,8 +2,8 @@
   "schemaVersion": "1.0.0",
   "files": {
     "src/data/canon-sample.json": {
-      "sha256": "e500663d50622ad4541d23ef48f5d928a32cb941c241b1863dc16bb94ff8c08f",
-      "bytes": 245605
+      "sha256": "149f32feac91d7a9a4c959ef32ecc9b22773e4223b4df92e7f71b69c353b0237",
+      "bytes": 245619
     },
     "src/data/canon-full.json": {
       "sha256": "a6cbccec744385f86b928281e382a1bd95582af8cdd7dd75b00116733bcedba7",

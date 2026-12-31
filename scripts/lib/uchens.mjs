@@ -8,6 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { extractContent, headingOf, normalizeText, splitFrontmatter } from './markdown.mjs'
+import { compareNames } from './names.mjs'
 import { assertNoSecrets, findSecrets } from './secrets.mjs'
 
 export const ALLOWED_UCHENS_EXTENSIONS = new Set(['.md', '.json', '.mjs'])
@@ -44,20 +45,6 @@ const KIND_BY_EXT = { '.md': 'markdown', '.json': 'json', '.mjs': 'mjs' }
  * @property {{ files: number, markdown: number, json: number, mjs: number, text: number, note: string }} uchens
  * @property {UchensFile[]} files
  */
-
-/**
- * README первым, служебные папки с `_` после чисел и букв.
- * @param {string} a
- * @param {string} b
- * @returns {number}
- */
-export function compareNames(a, b) {
-  /** @param {string} name @returns {number} */
-  const rank = (name) => (name === 'README.md' ? 0 : name.startsWith('_') ? 2 : 1)
-  const rankDiff = rank(a) - rank(b)
-  if (rankDiff !== 0) return rankDiff
-  return a.localeCompare(b, 'ru', { numeric: true })
-}
 
 /** @param {string} name @returns {boolean} */
 export function isAllowedUchensFile(name) {

@@ -1,4 +1,5 @@
 import uchensData from '../data/uchens.json'
+import { compareNames } from '../../scripts/lib/names.mjs'
 import type { UchensData, UchensFile, UchensFileKind } from './types'
 import { parseUchensData } from './validation'
 
@@ -51,15 +52,6 @@ export interface UchensTreeFile {
 }
 
 export type UchensTreeNode = UchensTreeFolder | UchensTreeFile
-
-/** README первым, служебные папки с `_` после чисел и букв. */
-function compareNames(a: string, b: string): number {
-  const rank = (name: string): number =>
-    name === 'README.md' ? 0 : name.startsWith('_') ? 2 : 1
-  const rankDiff = rank(a) - rank(b)
-  if (rankDiff !== 0) return rankDiff
-  return a.localeCompare(b, 'ru', { numeric: true })
-}
 
 function nodeName(node: UchensTreeNode): string {
   return node.type === 'folder' ? node.name : node.file.name

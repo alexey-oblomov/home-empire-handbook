@@ -1,6 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { cspMetaTag, resolveBasePath } from './src/domain/build-config'
+import {
+  cspMetaTag,
+  findDynamicChunkFile,
+  injectHeadTags,
+  resolveBasePath,
+} from './src/domain/build-config'
 
 // GitHub Pages публикует проект в подпапке репозитория; локально оставляем корень.
 const base = resolveBasePath(process.env['VITE_BASE_PATH'])
@@ -10,10 +15,21 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      name: 'handbook-csp',
+      name: 'handbook-html-head',
       apply: 'build',
-      transformIndexHtml(html: string) {
-        return html.replace('</head>', `    ${cspMetaTag()}\n  </head>`)
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, ctx) {
+          const tags = [cspMetaTag()]
+          const homeChunk = findDynamicChunkFile(
+            ctx.bundle as Record<string, unknown> | undefined,
+            '/src/final/FinalLab.tsx',
+          )
+          if (homeChunk) {
+            tags.push(`<link rel="modulepreload" crossorigin href="${base}${homeChunk}">`)
+          }
+          return injectHeadTags(html, tags)
+        },
       },
     },
   ],

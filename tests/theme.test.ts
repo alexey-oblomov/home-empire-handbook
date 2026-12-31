@@ -3,6 +3,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { VARIANTS } from '../src/domain/variants'
+import {
+  FONT_SIZE_EXEMPT_FILES,
+  PUBLISHED_CSS_FILES,
+  checkCssFontSizes,
+} from '../scripts/lib/project-checks.mjs'
 
 const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = (relative: string) => fs.readFileSync(path.join(APP_ROOT, relative), 'utf8')
@@ -43,16 +48,36 @@ describe('ночная тема всех прототипов', () => {
     }
   })
 
-  test('в audited CSS нет кегля меньше 10.5 px, а select имеет focus-visible', () => {
-    for (const file of ['base.css', 'final.css', 'uchens.css']) {
+  test('во всех публикуемых CSS нет мелкого кегля (px/rem/em/clamp), архив — только без px', () => {
+    for (const file of PUBLISHED_CSS_FILES) {
       const css = read(`src/styles/${file}`)
-      for (const match of css.matchAll(/font-size\s*:\s*([0-9]*\.?[0-9]+)px/gu)) {
-        expect(Number(match[1]), `${file}: ${match[0]}`).toBeGreaterThanOrEqual(10.5)
-      }
+      const issues = checkCssFontSizes(css, file, 10.5, {
+        ignorePx: FONT_SIZE_EXEMPT_FILES.includes(file),
+      })
+      expect(issues, file).toEqual([])
     }
+    expect(FONT_SIZE_EXEMPT_FILES).toEqual(['variants-1.css', 'variants-2.css'])
     const base = read('src/styles/base.css')
     expect(base).not.toMatch(/\.labbar__select select[\s\S]*?outline\s*:\s*none/u)
     expect(base).toContain('.labbar__select select:focus-visible')
+  })
+
+  test('reduced-motion гасит анимации и плавную прокрутку, одноколоночный режим с 900 px', () => {
+    const base = read('src/styles/base.css')
+    const block = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/u.exec(base)
+    expect(block, 'медиаблок reduced-motion').not.toBeNull()
+    const body = block?.[1] ?? ''
+    expect(body).toMatch(/animation-duration:\s*0\.01ms/u)
+    expect(body).toMatch(/animation-iteration-count:\s*1/u)
+    expect(body).toMatch(/transition-duration:\s*0\.01ms/u)
+    expect(body).toMatch(/scroll-behavior:\s*auto/u)
+
+    const final = read('src/styles/final.css')
+    const narrow = /@media\s*\(max-width:\s*900px\)\s*\{([\s\S]*?)\n\}/u.exec(final)
+    expect(narrow, 'порог одноколоночного режима 900px').not.toBeNull()
+    const narrowBody = narrow?.[1] ?? ''
+    expect(narrowBody).toMatch(/\.final__spread[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/u)
+    expect(narrowBody).toMatch(/\.final__fields[\s\S]*?order:\s*2/u)
   })
 
   test('шрифты не обещают незагруженных Inter/JetBrains Mono, активные состояния латунные', () => {

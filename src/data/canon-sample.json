@@ -271,7 +271,7 @@
       "order": 2,
       "owner": "Директор по безопасности",
       "updated": "2026-12-09",
-      "people": 2,
+      "people": 190,
       "sourcePath": "Тома/02_Безопасность/02_Безопасность.md",
       "excerpt": true,
       "blocks": [
@@ -396,7 +396,7 @@
       "order": 3,
       "owner": "Домоправитель",
       "updated": "2026-12-06",
-      "people": 1,
+      "people": 123,
       "sourcePath": "Тома/03_Дом/03_Дом.md",
       "excerpt": true,
       "blocks": [
@@ -572,7 +572,7 @@
       "order": 4,
       "owner": "Управляющий островом",
       "updated": "2026-12-09",
-      "people": 2,
+      "people": 1002,
       "sourcePath": "Тома/04_Остров/04_Остров.md",
       "excerpt": true,
       "blocks": [
@@ -687,7 +687,7 @@
       "order": 5,
       "owner": "Директор по снабжению",
       "updated": "2026-11-28",
-      "people": 0,
+      "people": 1117,
       "sourcePath": "Тома/05_Снабжение/05_Снабжение.md",
       "excerpt": true,
       "blocks": [
@@ -900,7 +900,7 @@
       "order": 7,
       "owner": "Министр обороны",
       "updated": "2026-12-09",
-      "people": 2,
+      "people": 580,
       "sourcePath": "Тома/07_Оборона/07_Оборона.md",
       "excerpt": true,
       "blocks": [
@@ -2186,7 +2186,7 @@
       "order": 15,
       "owner": "Директор по строительству",
       "updated": "2026-12-07",
-      "people": 2,
+      "people": 64,
       "sourcePath": "Тома/15_Строительство/15_Строительство.md",
       "excerpt": true,
       "blocks": [
@@ -2310,7 +2310,7 @@
       "order": 16,
       "owner": "Руководитель блока развития",
       "updated": "2026-12-22",
-      "people": 2,
+      "people": 56,
       "sourcePath": "Тома/16_Развитие/16_Развитие.md",
       "excerpt": true,
       "blocks": [

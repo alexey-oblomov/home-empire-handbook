@@ -7,6 +7,8 @@ export interface ErrorBoundaryProps {
   title?: string
   /** Для тестов: по умолчанию перезагружает страницу. */
   reloadPage?: () => void
+  /** Пересоздаёт загрузчик ленивого экрана перед повтором. */
+  onRetry?: () => void
 }
 
 interface ErrorBoundaryState {
@@ -18,9 +20,25 @@ function messageOf(error: unknown): string {
   return 'Неизвестная ошибка'
 }
 
+/** Ошибка сети/загрузки динамического модуля, а не ошибка рендера. */
+export function isChunkLoadError(error: unknown): boolean {
+  const message = error instanceof Error ? `${error.name} ${error.message}` : String(error)
+  return /dynamically imported module|module script failed|Loading chunk|ChunkLoadError|не удалось загрузить/iu.test(
+    message,
+  )
+}
+
+function friendlyMessage(error: unknown): string {
+  if (isChunkLoadError(error)) {
+    return 'Не удалось загрузить раздел. Проверьте подключение к сети и попробуйте ещё раз.'
+  }
+  return 'Не удалось показать страницу. Попробуйте повторить или перезагрузить приложение.'
+}
+
 /**
  * Граница ошибок публичного сайта: вместо пустого `#root` показывает
- * сообщение и два пути восстановления — сброс/повтор и перезагрузку.
+ * понятное сообщение, основное действие «Перезагрузить страницу» и
+ * второстепенное «Повторить» (если повтор выполним).
  */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   override state: ErrorBoundaryState = { error: null }
@@ -40,6 +58,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   private readonly retry = (): void => {
+    this.props.onRetry?.()
     this.setState({ error: null })
   }
 
@@ -50,24 +69,29 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   override render(): ReactNode {
     if (this.state.error === null) return this.props.children
+    const error = this.state.error
     const title = this.props.title ?? 'Страница не открылась'
+    const canRetry = this.props.onRetry !== undefined || !isChunkLoadError(error)
     return (
       <div className="error-screen" role="alert">
         <div className="error-screen__panel">
           <p className="error-screen__eyebrow">Хэндбук</p>
           <h1 className="error-screen__title">{title}</h1>
-          <p className="error-screen__message">
-            Произошла ошибка при показе страницы. Можно попробовать ещё раз или перезагрузить
-            страницу; закладки и адрес при этом сохранятся.
-          </p>
-          <p className="error-screen__detail">{messageOf(this.state.error)}</p>
+          <p className="error-screen__message">{friendlyMessage(error)}</p>
+          <p className="error-screen__detail">Техническая деталь: {messageOf(error)}</p>
           <div className="error-screen__actions">
-            <button type="button" className="error-screen__button" onClick={this.retry}>
-              Повторить
-            </button>
-            <button type="button" className="error-screen__button" onClick={this.reload}>
+            <button
+              type="button"
+              className="error-screen__button error-screen__button--primary"
+              onClick={this.reload}
+            >
               Перезагрузить страницу
             </button>
+            {canRetry ? (
+              <button type="button" className="error-screen__button" onClick={this.retry}>
+                Повторить
+              </button>
+            ) : null}
             <a className="error-screen__link" href="#/">
               На главную
             </a>

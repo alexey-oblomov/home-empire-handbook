@@ -61,6 +61,19 @@ test('таблица: шапка, строки, выравнивание до ш
   assert.equal(limitedTable?.truncated, true)
 })
 
+test('таблица: строка шире шапки отклоняется, экранированная | не делит ячейки', () => {
+  assert.throws(
+    () => parseBlocks('| A | B |\n| - | - |\n| 1 | 2 | 3 |\n'),
+    /шире шапки/u,
+  )
+  const escaped = parseBlocks('| A | B |\n| - | - |\n| x \\| y | 2 |\n')
+  const table = escaped.find((block) => block.type === 'table')
+  assert.deepEqual(table?.rows, [['x | y', '2']])
+  const short = parseBlocks('| A | B |\n| - | - |\n| 1 |\n')
+  const shortTable = short.find((block) => block.type === 'table')
+  assert.deepEqual(shortTable?.rows, [['1', '']])
+})
+
 test('лимит списка честно выставляет truncated и не режет полный разбор', () => {
   const source = '- a\n- b\n- c\n'
   const full = parseBlocks(source)

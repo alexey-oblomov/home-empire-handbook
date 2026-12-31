@@ -48,3 +48,16 @@ test('нет манифеста или файла — понятная ошиб�
   fs.rmSync(path.join(appRoot, DATA_FILES[1] ?? ''))
   assert.throws(() => buildDataManifest(appRoot), /Нет файла данных/u)
 })
+
+test('лишний JSON в src/data не остаётся вне манифеста', () => {
+  const appRoot = fixtureApp()
+  writeDataManifest(appRoot)
+  const extra = path.join(appRoot, 'src', 'data', 'extra.json')
+  fs.writeFileSync(extra, '{"extra":true}\n', 'utf8')
+  assert.ok(
+    verifyDataManifest(appRoot).some((issue) => issue.includes('extra.json') && issue.includes('не описан')),
+  )
+  assert.throws(() => buildDataManifest(appRoot), /Лишний JSON данных/u)
+  fs.rmSync(extra)
+  assert.deepEqual(verifyDataManifest(appRoot), [])
+})

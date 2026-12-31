@@ -9,10 +9,25 @@ export const SECRET_PATTERNS = [
   { id: 'github-fine-grained', regex: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/u },
   { id: 'aws-access-key', regex: /\bAKIA[0-9A-Z]{16}\b/u },
   { id: 'slack-token', regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/u },
-  { id: 'openai-key', regex: /\bsk-[A-Za-z0-9]{32,}\b/u },
+  {
+    id: 'openai-key',
+    regex:
+      /\bsk-(?:proj-|ant-api\d+-)[A-Za-z0-9_-]{20,}\b|\bsk-[A-Za-z0-9]{32,}\b/u,
+  },
+  { id: 'google-api-key', regex: /\bAIza[0-9A-Za-z_-]{35}\b/u },
+  {
+    id: 'jwt',
+    regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/u,
+  },
   {
     id: 'env-assignment',
-    regex: /(?:^|\n)[ \t]*(?:API_KEY|SECRET_KEY|PRIVATE_KEY|ACCESS_TOKEN|PASSWORD)[ \t]*=[ \t]*\S{8,}/u,
+    regex:
+      /(?:^|\n)[ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:API_KEY|SECRET_KEY|PRIVATE_KEY|ACCESS_KEY|AUTH_TOKEN|ACCESS_TOKEN|PASSWORD|PASSWD|SECRET|TOKEN)[A-Z0-9_]*[ \t]*=[ \t]*['"]?[^\s'"\n]{8,}/u,
+  },
+  {
+    id: 'json-secret',
+    regex:
+      /"[A-Za-z0-9_-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key)[A-Za-z0-9_-]*"[ \t]*:[ \t]*"[^"\n]{8,}"/iu,
   },
 ]
 

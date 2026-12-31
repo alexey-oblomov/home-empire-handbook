@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { ScreenStatus, useScreenFocus } from '../components/screen-shell'
 import { buildBreadcrumbs, finalHref, variantHref } from '../domain/navigation'
 import { PAGE_BY_ID, getBookmarkedPages, getPage, mustGetPage } from '../domain/model'
 import { VARIANTS, findVariant, type VariantDef } from '../domain/variants'
@@ -25,8 +26,7 @@ export function PrototypeLab({
   const previous = index > 0 ? VARIANTS[index - 1] : undefined
   const next = index >= 0 && index < VARIANTS.length - 1 ? VARIANTS[index + 1] : undefined
   const stageRef = useRef<HTMLDivElement | null>(null)
-  const previousPageId = useRef(page.id)
-  const [announcement, setAnnouncement] = useState('')
+  const announcement = useScreenFocus(page.id, page.heading, 'Открыт раздел', stageRef)
 
   useEffect(() => {
     document.title = `${page.navTitle} · ${variant.name} · Хэндбук`
@@ -48,19 +48,9 @@ export function PrototypeLab({
     }
   }, [pageId, requested, variant.id, variant.previewPageId])
 
-  useEffect(() => {
-    if (previousPageId.current !== page.id) {
-      previousPageId.current = page.id
-      setAnnouncement(`Открыт раздел: ${page.heading}`)
-      stageRef.current?.querySelector<HTMLElement>('h1')?.focus()
-    }
-  }, [page.id, page.heading])
-
   return (
     <div className="lab">
-      <div className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
-        {announcement}
-      </div>
+      <ScreenStatus message={announcement} />
       <header className="labbar">
         <a className="labbar__back" href="#/">
           <Icon name="arrowLeft" size={14} />

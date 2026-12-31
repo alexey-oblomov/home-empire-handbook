@@ -144,7 +144,8 @@ function validateBlock(value: unknown, path: string): ContentBlock {
     const language = stringField(block, 'language', path)
     return { type: 'code', language, text }
   }
-  return fail(`${path}.type`, `неизвестный тип блока «${type}»`)
+  // Неизвестный тип блока не валит весь корпус: BlockView покажет заметку.
+  return { type: 'unknown', originalType: type }
 }
 
 function validateBlocks(value: unknown, path: string): ContentBlock[] {
@@ -189,9 +190,38 @@ function validatePage(value: unknown, path: string): Page {
   return result
 }
 
-function validatePages(value: unknown, path: string): Page[] {
+function validatePages(
+  value: unknown,
+  path: string,
+  options: { excerptExpected?: boolean } = {},
+): Page[] {
   if (!Array.isArray(value)) fail(path, 'ожидался массив страниц')
-  return value.map((page, index) => validatePage(page, `${path}[${index}]`))
+  const pages = value.map((page, index) => validatePage(page, `${path}[${index}]`))
+  const ids = new Set<string>()
+  for (const [index, page] of pages.entries()) {
+    if (ids.has(page.id)) fail(`${path}[${index}].id`, `дубликат id «${page.id}»`)
+    ids.add(page.id)
+  }
+  for (const [index, page] of pages.entries()) {
+    if (page.parentId !== null && !ids.has(page.parentId)) {
+      fail(`${path}[${index}].parentId`, `родитель «${page.parentId}» не найден`)
+    }
+    if (options.excerptExpected !== undefined && page.excerpt !== options.excerptExpected) {
+      fail(`${path}[${index}].excerpt`, `ожидалось ${String(options.excerptExpected)}`)
+    }
+  }
+  return pages
+}
+
+function validateVolumeTotals(pages: readonly Page[], peopleTotal: number | null, path: string): void {
+  const volumes = pages.filter((page) => page.kind === 'volume')
+  const numbers = volumes.map((page) => page.people)
+  if (numbers.some((value) => value === null)) return
+  if (peopleTotal === null) return
+  const sum = numbers.reduce<number>((total, value) => total + (value ?? 0), 0)
+  if (sum !== peopleTotal) {
+    fail(path, `сумма численности томов ${sum} не совпадает с peopleTotal ${peopleTotal}`)
+  }
 }
 
 function validateArt(value: unknown, path: string): Record<string, ArtItem> {
@@ -240,11 +270,16 @@ export function parseCanonSample(raw: unknown): CanonSample {
       note: stringField(sample, 'note', 'canon-sample.sample'),
     },
     art: validateArt(source['art'], 'canon-sample.art'),
-    pages: validatePages(source['pages'], 'canon-sample.pages'),
+    pages: validatePages(source['pages'], 'canon-sample.pages', { excerptExpected: true }),
   }
   if (result.sample.pages !== result.pages.length) {
     fail('canon-sample.sample.pages', 'счётчик не совпадает с числом страниц')
   }
+  const volumeCount = result.pages.filter((page) => page.kind === 'volume').length
+  if (result.sample.volumes !== volumeCount) {
+    fail('canon-sample.sample.volumes', 'счётчик не совпадает с числом томов')
+  }
+  validateVolumeTotals(result.pages, result.sample.peopleTotal, 'canon-sample.sample.peopleTotal')
   return result
 }
 
@@ -282,11 +317,34 @@ export function parseCanonFull(raw: unknown): CanonFull {
       note: stringField(full, 'note', 'canon-full.full'),
     },
     art: record(source['art'], 'canon-full.art'),
-    pages: validatePages(source['pages'], 'canon-full.pages'),
+    pages: validatePages(source['pages'], 'canon-full.pages', { excerptExpected: false }),
   }
   if (result.full.pages !== result.pages.length) {
     fail('canon-full.full.pages', 'счётчик не совпадает с числом страниц')
   }
+  const kindByCounter: Record<string, PageKind> = {
+    overview: 'overview',
+    volumes: 'volume',
+    sections: 'section',
+    roles: 'role',
+    protocols: 'protocol',
+    scenarios: 'scenario',
+    successions: 'succession',
+    references: 'reference',
+    processModels: 'process-model',
+    processes: 'process',
+  }
+  for (const [key, kind] of Object.entries(kindByCounter)) {
+    const actual = result.pages.filter((page) => page.kind === kind).length
+    const declared = counts[key as keyof typeof counts]
+    if (declared !== actual) {
+      fail(
+        `canon-full.full.${key}`,
+        `счётчик ${String(declared)} не совпадает с числом страниц вида ${kind} (${actual})`,
+      )
+    }
+  }
+  validateVolumeTotals(result.pages, result.full.peopleTotal, 'canon-full.full.peopleTotal')
   return result
 }
 
@@ -340,8 +398,19 @@ export function parseUchensData(raw: unknown): UchensData {
     },
     files,
   }
+  const ids = new Set<string>()
+  for (const [index, file] of result.files.entries()) {
+    if (ids.has(file.id)) fail(`uchens.files[${index}].id`, `дубликат id «${file.id}»`)
+    ids.add(file.id)
+  }
   if (result.uchens.files !== result.files.length) {
     fail('uchens.uchens.files', 'счётчик не совпадает с числом файлов')
+  }
+  for (const kind of ['markdown', 'json', 'mjs', 'text'] as const) {
+    const actual = result.files.filter((file) => file.kind === kind).length
+    if (result.uchens[kind] !== actual) {
+      fail(`uchens.uchens.${kind}`, `счётчик ${result.uchens[kind]} не совпадает с числом файлов вида ${kind} (${actual})`)
+    }
   }
   return result
 }

@@ -248,5 +248,3 @@ export function findVariant(id: string): VariantDef | undefined {
 export function familyLabel(id: VariantFamily): string {
   return FAMILIES.find((family) => family.id === id)?.label ?? id
 }
-
-export const VARIANT_IDS: readonly string[] = VARIANTS.map((variant) => variant.id)

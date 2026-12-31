@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { parseRouteInfo, routeHash, type RouteInfo } from './domain/navigation'
 import { DEFAULT_BOOKMARKS } from './domain/constants'
 import {
@@ -10,15 +10,12 @@ import {
   type StorageLike,
 } from './domain/bookmarks'
 import { findVariant } from './domain/variants'
+import { createLazyScreen } from './domain/lazy-screen'
 import { ErrorBoundary } from './components/ErrorBoundary'
-
-const FinalLab = lazy(() => import('./final/FinalLab').then((module) => ({ default: module.FinalLab })))
-const PrototypeLab = lazy(() =>
-  import('./variants/PrototypeLab').then((module) => ({ default: module.PrototypeLab })),
-)
-const UchensScreen = lazy(() =>
-  import('./uchens/UchensScreen').then((module) => ({ default: module.UchensScreen })),
-)
+import { LoadingScreen } from './components/LoadingScreen'
+import type { FinalLabProps } from './final/FinalLab'
+import type { PrototypeLabProps } from './variants/PrototypeLab'
+import type { UchensScreenProps } from './uchens/UchensScreen'
 
 function browserStorage(): StorageLike | null {
   if (typeof window === 'undefined') return null
@@ -45,6 +42,7 @@ interface BookmarksState {
   toggle: (pageId: string) => void
   prune: (validIds: ReadonlySet<string>) => void
   notice: string | null
+  dismissNotice: () => void
 }
 
 /**
@@ -88,17 +86,23 @@ function useBookmarks(): BookmarksState {
   }, [])
 
   const prune = useCallback((validIds: ReadonlySet<string>) => {
-    const current = currentRef.current
+    const storage = browserStorage()
+    const current = readStored(storage) ?? currentRef.current
     const next = current.filter((id) => validIds.has(id))
     if (next.length === current.length) return
-    const storage = browserStorage()
     const saved = saveBookmarks(storage, next)
+    if (!saved) {
+      setNotice(SAVE_ERROR)
+      return
+    }
     currentRef.current = next
     setBookmarks(next)
-    setNotice(saved ? null : SAVE_ERROR)
+    setNotice(null)
   }, [])
 
-  return { bookmarks, toggle, prune, notice }
+  const dismissNotice = useCallback(() => setNotice(null), [])
+
+  return { bookmarks, toggle, prune, notice, dismissNotice }
 }
 
 interface RouteState {
@@ -117,33 +121,70 @@ function useRoute(): RouteState {
   return { info, hash }
 }
 
-function LoadingScreen() {
-  return (
-    <div className="loading-screen" role="status" aria-live="polite">
-      Загрузка раздела…
-    </div>
-  )
+function createScreens() {
+  return {
+    FinalLab: createLazyScreen<FinalLabProps, typeof import('./final/FinalLab')>(
+      'итоговое приложение',
+      () => import('./final/FinalLab'),
+      (module) => module.FinalLab,
+    ),
+    PrototypeLab: createLazyScreen<PrototypeLabProps, typeof import('./variants/PrototypeLab')>(
+      'архив прототипов',
+      () => import('./variants/PrototypeLab'),
+      (module) => module.PrototypeLab,
+    ),
+    UchensScreen: createLazyScreen<UchensScreenProps, typeof import('./uchens/UchensScreen')>(
+      'раздел «Учения»',
+      () => import('./uchens/UchensScreen'),
+      (module) => module.UchensScreen,
+    ),
+  }
 }
+
+/**
+ * Загрузчики живут на уровне модуля между монтированиями приложения, как
+ * обычные `lazy()`: успешно загруженный экран не перезагружается заново при
+ * следующем заходе. «Повторить» создаёт новый набор загрузчиков в `attempt`.
+ */
+const INITIAL_SCREENS = createScreens()
 
 export default function App() {
   const { info, hash } = useRoute()
-  const { bookmarks, toggle, prune, notice } = useBookmarks()
+  const { bookmarks, toggle, prune, notice, dismissNotice } = useBookmarks()
   const route = info.route
   const routeKey = routeHash(route)
+  const [attempt, setAttempt] = useState(0)
+  const screens = useMemo(
+    () => (attempt === 0 ? INITIAL_SCREENS : createScreens()),
+    [attempt],
+  )
 
   useEffect(() => {
-    if (
-      info.fallback !== null &&
-      typeof window !== 'undefined' &&
-      window.location.hash &&
-      window.location.hash !== '#/'
-    ) {
-      window.history.replaceState(window.history.state, '', '#/')
+    if (typeof window === 'undefined') return
+    if (info.fallback !== null) {
+      if (window.location.hash && window.location.hash !== '#/') {
+        window.history.replaceState(window.history.state, '', '#/')
+      }
+      return
     }
-  }, [info.fallback, hash])
+    // Хвостовые сегменты #/final/... и #/p/... не меняют страницу — приводим адрес к канону.
+    // Сравниваем структуру, а не строку: браузер кодирует кириллицу в hash, и это не хвост.
+    if (route.screen === 'uchens') return
+    const raw = window.location.hash
+      .replace(/^#/u, '')
+      .replace(/^\/+|\/+$/gu, '')
+    if (!raw) return
+    const segments = raw.split('/')
+    const hasTail =
+      route.screen === 'final' ? segments.length > 2 : segments.length > 3
+    if (hasTail && window.location.hash !== routeKey) {
+      window.history.replaceState(window.history.state, '', routeKey)
+    }
+  }, [info.fallback, hash, route.screen, routeKey])
 
   let screen
   if (route.screen === 'final') {
+    const { FinalLab } = screens
     screen = (
       <FinalLab
         pageId={route.pageId}
@@ -153,8 +194,10 @@ export default function App() {
       />
     )
   } else if (route.screen === 'uchens') {
+    const { UchensScreen } = screens
     screen = <UchensScreen fileId={route.fileId} />
   } else {
+    const { PrototypeLab } = screens
     const variant = findVariant(route.variantId)
     screen = variant ? (
       <PrototypeLab
@@ -166,14 +209,24 @@ export default function App() {
     ) : null
   }
 
+  const retry = (): void => setAttempt((value) => value + 1)
+
   return (
     <>
-      <ErrorBoundary resetKey={routeKey} title="Страница не открылась">
-        <Suspense fallback={<LoadingScreen />}>{screen}</Suspense>
+      <ErrorBoundary resetKey={routeKey} onRetry={retry} title="Страница не открылась">
+        <Suspense fallback={<LoadingScreen onRetry={retry} />}>{screen}</Suspense>
       </ErrorBoundary>
       {notice ? (
         <div className="storage-notice" role="alert">
-          {notice}
+          <span>{notice}</span>
+          <button
+            type="button"
+            className="storage-notice__close"
+            aria-label="Закрыть уведомление"
+            onClick={dismissNotice}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
       ) : null}
     </>

@@ -51,6 +51,15 @@ export interface CodeBlock {
   text: string
 }
 
+/**
+ * Безопасное представление блока неизвестного типа: данные не роняют
+ * экран, а BlockView показывает заметку с исходным типом.
+ */
+export interface UnknownBlock {
+  type: 'unknown'
+  originalType: string
+}
+
 export type ContentBlock =
   | HeadingBlock
   | ParagraphBlock
@@ -58,6 +67,7 @@ export type ContentBlock =
   | TableBlock
   | QuoteBlock
   | CodeBlock
+  | UnknownBlock
 
 export interface Page {
   id: string

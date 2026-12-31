@@ -85,10 +85,17 @@ export function cleanInline(raw) {
     .trim()
 }
 
-/** @param {string} line @returns {string[]} */
+/**
+ * Делит строку таблицы на ячейки. Экранированная `\|` не разделяет
+ * ячейки, а в готовом тексте превращается в обычный `|`.
+ * @param {string} line
+ * @returns {string[]}
+ */
 export function splitTableRow(line) {
-  const trimmed = line.trim().replace(/^\|/u, '').replace(/\|$/u, '')
-  return trimmed.split('|').map((cell) => cleanInline(cell))
+  const trimmed = line.trim().replace(/^\|/u, '').replace(/(?<!\\)\|$/u, '')
+  return trimmed
+    .split(/(?<!\\)\|/u)
+    .map((cell) => cleanInline(cell.replace(/\\\|/gu, '|')))
 }
 
 /** @param {string} line @returns {boolean} */
@@ -208,6 +215,12 @@ export function parseBlocks(body, options = {}) {
       while (rowIndex < lines.length && (lines[rowIndex] ?? '').trim().startsWith('|')) {
         const row = splitTableRow(lines[rowIndex] ?? '')
         if (row.some((cell) => cell !== '')) {
+          if (row.length > head.length) {
+            throw new Error(
+              `Таблица (строка ${rowIndex + 1}): строка шире шапки (${row.length} > ${head.length}); ` +
+                'экранируй «|» как «\\|» или убери лишние ячейки',
+            )
+          }
           while (row.length < head.length) row.push('')
           rows.push(row)
         }

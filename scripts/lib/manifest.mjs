@@ -10,11 +10,27 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 export const DATA_MANIFEST_RELATIVE = 'scripts/data-manifest.json'
+export const DATA_DIR_RELATIVE = 'src/data'
 export const DATA_FILES = [
   'src/data/canon-sample.json',
   'src/data/canon-full.json',
   'src/data/uchens.json',
 ]
+
+/**
+ * Все публикуемые JSON-файлы данных в каталоге приложения.
+ * @param {string} appRoot
+ * @returns {string[]}
+ */
+export function listDataFiles(appRoot) {
+  const dir = path.join(appRoot, DATA_DIR_RELATIVE)
+  if (!fs.existsSync(dir)) return []
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.endsWith('.json'))
+    .sort()
+    .map((name) => `${DATA_DIR_RELATIVE}/${name}`)
+}
 
 /**
  * @typedef {Object} ManifestFile
@@ -42,6 +58,12 @@ export function fileSha256(file) {
 export function buildDataManifest(appRoot) {
   /** @type {Record<string, ManifestFile | undefined>} */
   const files = {}
+  const discovered = listDataFiles(appRoot)
+  for (const relative of discovered) {
+    if (!DATA_FILES.includes(relative)) {
+      throw new Error(`Лишний JSON данных без записи в DATA_FILES: ${relative}`)
+    }
+  }
   for (const relative of DATA_FILES) {
     const absolute = path.join(appRoot, relative)
     if (!fs.existsSync(absolute)) throw new Error(`Нет файла данных для манифеста: ${relative}`)
@@ -84,6 +106,12 @@ export function verifyDataManifest(appRoot) {
     return [`${DATA_MANIFEST_RELATIVE}: нет секции files`]
   }
   const manifest = /** @type {DataManifest} */ (parsed)
+  const discovered = listDataFiles(appRoot)
+  for (const relative of discovered) {
+    if (!DATA_FILES.includes(relative)) {
+      issues.push(`${relative}: JSON данных не описан в манифесте (добавь его в DATA_FILES)`)
+    }
+  }
   for (const relative of DATA_FILES) {
     const expected = manifest.files[relative]
     if (!expected || typeof expected.sha256 !== 'string') {
@@ -98,6 +126,11 @@ export function verifyDataManifest(appRoot) {
     const actual = fileSha256(absolute)
     if (actual !== expected.sha256) {
       issues.push(`${relative}: хэш не совпадает с манифестом (пересобери данные и манифест)`)
+    }
+  }
+  for (const relative of Object.keys(manifest.files)) {
+    if (!DATA_FILES.includes(relative)) {
+      issues.push(`${DATA_MANIFEST_RELATIVE}: лишняя запись ${relative}`)
     }
   }
   return issues

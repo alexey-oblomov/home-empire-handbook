@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
+import App from '../src/app'
 import { FinalLab } from '../src/final/FinalLab'
 import { FullNavTree } from '../src/final/FullNavTree'
 import { UchensScreen } from '../src/uchens/UchensScreen'
@@ -55,6 +56,61 @@ describe('фокус и live-объявления при переходах', ()
     await waitFor(() => expect(document.activeElement).toBe(view.container.querySelector('h1')))
     expect(document.activeElement?.textContent).toBe('Точка входа в кампанию — 25.12.2026')
     expect(screen.getByRole('status').textContent).toContain('Открыт файл:')
+  })
+
+  test('первое монтирование экрана тоже фокусирует h1 и объявляет раздел', async () => {
+    const finalView = render(
+      <FinalLab pageId="sec31" bookmarks={[]} onToggleBookmark={() => undefined} />,
+    )
+    await waitFor(() => expect(document.activeElement).toBe(finalView.container.querySelector('h1')))
+    expect(screen.getByRole('status').textContent).toContain('Открыт раздел: Том 3.1. Резиденция')
+    finalView.unmount()
+
+    const uchensView = render(<UchensScreen fileId={ENTRY_PATH} />)
+    await waitFor(() => expect(document.activeElement).toBe(uchensView.container.querySelector('h1')))
+    expect(screen.getByRole('status').textContent).toContain('Открыт файл:')
+  })
+
+  test('переход между экранами приложения переводит фокус на h1 нового экрана', async () => {
+    window.history.replaceState({}, '', '/#/final/sec31')
+    const view = render(<App />)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(view.container.querySelector('h1')),
+    )
+    window.history.replaceState({}, '', '/#/uchens')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /УЧЕНИЯ/u }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(view.container.querySelector('h1')),
+    )
+    expect(document.activeElement?.textContent).toContain('УЧЕНИЯ')
+  })
+})
+
+describe('поиск в учениях сохраняет раскрытия дерева и объявляет число', () => {
+  test('раскрытая папка остаётся открытой после поиска и очистки, «Найдено» — live-регион', async () => {
+    const user = userEvent.setup()
+    const view = render(<UchensScreen fileId={ENTRY_PATH} />)
+    const folder = () =>
+      view.container.querySelector<HTMLDetailsElement>('details[data-folder="КАМПАНИЯ_2026-12"]')
+    expect(folder()?.open).toBe(true)
+    const search = screen.getByRole('searchbox', { name: 'Поиск по названию' })
+    await user.type(search, 'находк')
+    expect(screen.queryByRole('navigation', { name: 'Файлы учений' })).not.toBeInTheDocument()
+    const region = screen.getByRole('region', { name: 'Результаты поиска' })
+    const count = region.querySelector('.uc-search__count')
+    expect(count?.getAttribute('role')).toBe('status')
+    expect(count?.textContent).toContain('Найдено:')
+    expect(folder()?.open).toBe(true)
+
+    await user.clear(search)
+    expect(screen.getByRole('navigation', { name: 'Файлы учений' })).toBeInTheDocument()
+    expect(folder()?.open).toBe(true)
   })
 })
 

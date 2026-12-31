@@ -9,7 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { fileSha256, sha256 } from './manifest.mjs'
+import { fileSha256 } from './manifest.mjs'
 
 export const ART_MANIFEST_RELATIVE = 'scripts/art-manifest.json'
 export const ART_WIDTHS = [1344, 900]
@@ -187,11 +187,12 @@ export function generateArt({ appRoot, projectRoot, projectFile, ffmpeg = 'ffmpe
 /**
  * @param {string} artDir
  * @param {ArtManifest | null} manifest
- * @param {{ maxTotalBytes?: number }} [options]
+ * @param {{ maxTotalBytes?: number, label?: string }} [options]
  * @returns {string[]}
  */
 export function checkArtDirectory(artDir, manifest, options = {}) {
   const maxTotalBytes = options.maxTotalBytes ?? ART_MAX_TOTAL_BYTES
+  const label = options.label ?? 'art'
   /** @type {string[]} */
   const issues = []
   if (!manifest) {
@@ -214,11 +215,11 @@ export function checkArtDirectory(artDir, manifest, options = {}) {
     if (!entry.isFile()) continue
     const ext = path.extname(entry.name).toLowerCase()
     if (!ART_EXTENSIONS.has(ext)) {
-      issues.push(`dist/art: лишний файл ${entry.name} (допустимы только webp/avif)`)
+      issues.push(`${label}: лишний файл ${entry.name} (допустимы только webp/avif)`)
       continue
     }
     if (!expected.has(entry.name)) {
-      issues.push(`dist/art: файл ${entry.name} не описан в манифесте`)
+      issues.push(`${label}: файл ${entry.name} не описан в манифесте`)
       continue
     }
     const absolute = path.join(artDir, entry.name)
@@ -226,14 +227,14 @@ export function checkArtDirectory(artDir, manifest, options = {}) {
     total += bytes
     const meta = expected.get(entry.name)
     if (!meta) continue
-    if (bytes !== meta.bytes) issues.push(`dist/art: ${entry.name} изменился по размеру`)
-    if (fileSha256(absolute) !== meta.sha256) issues.push(`dist/art: ${entry.name} не совпадает с манифестом`)
+    if (bytes !== meta.bytes) issues.push(`${label}: ${entry.name} изменился по размеру`)
+    if (fileSha256(absolute) !== meta.sha256) issues.push(`${label}: ${entry.name} не совпадает с манифестом`)
   }
   for (const file of expected.keys()) {
-    if (!fs.existsSync(path.join(artDir, file))) issues.push(`dist/art: нет файла ${file}`)
+    if (!fs.existsSync(path.join(artDir, file))) issues.push(`${label}: нет файла ${file}`)
   }
   if (total > maxTotalBytes) {
-    issues.push(`dist/art: общий вес ${total} Б больше бюджета ${maxTotalBytes} Б`)
+    issues.push(`${label}: общий вес ${total} Б больше бюджета ${maxTotalBytes} Б`)
   }
   return issues
 }
@@ -273,11 +274,10 @@ export function verifyArt({ appRoot, projectRoot = null, projectFile = null }) {
       }
     }
   }
-  issues.push(...checkArtDirectory(path.join(appRoot, ART_DIR_RELATIVE), manifest))
+  issues.push(
+    ...checkArtDirectory(path.join(appRoot, ART_DIR_RELATIVE), manifest, {
+      label: ART_DIR_RELATIVE,
+    }),
+  )
   return issues
-}
-
-/** @param {string} text @returns {string} */
-export function textHash(text) {
-  return sha256(Buffer.from(text, 'utf8'))
 }

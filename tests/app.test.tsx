@@ -361,6 +361,23 @@ describe('итоговая сборка в приложении', () => {
     render(<App />)
     await waitFor(() => expect(document.title).toBe('Резиденция · Хэндбук'))
   })
+
+  test('хвостовые сегменты адреса #/final и #/p нормализуются к каноническому hash', async () => {
+    window.history.replaceState({}, '', '/#/final/sec31/extra')
+    const finalView = render(<App />)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' }),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(window.location.hash).toBe('#/final/sec31'))
+    finalView.unmount()
+
+    window.history.replaceState({}, '', '/#/p/07/sec31/extra')
+    render(<App />)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Том 3.1. Резиденция' }),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(window.location.hash).toBe('#/p/07/sec31'))
+  })
 })
 
 describe('итоговая сборка на полном каноне', () => {
